@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 215 20% 20%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 20% 20%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 20% 20%;
+
+    --primary: 17 100% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 190 30% 60%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 0 0% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 204 58% 33%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 17 100% 53%;
+
+    --radius: 0.75rem;
+
+    /* Techcore Labs Brand Colors */
+    --orange: 17 100% 53%;        /* #f15b22 */
+    --light-blue: 184 30% 55%;    /* #4fb9bc */
+    --dark-blue: 204 58% 33%;     /* #2a5d80 */
+    --brand-primary: 182 51% 52%; /* #4fb9bc */
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--orange)), hsl(var(--light-blue)));
+    --gradient-secondary: linear-gradient(180deg, hsl(var(--dark-blue)), hsl(var(--accent)));
+    --gradient-hero: linear-gradient(135deg, hsl(var(--orange) / 0.1), hsl(var(--light-blue) / 0.1));
+
+    /* Shadows */
+    --shadow-glow: 0 0 40px hsl(var(--orange) / 0.3);
+    --shadow-elegant: 0 10px 30px -10px hsl(var(--primary) / 0.3);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 215 20% 20%;
+    --sidebar-primary: 17 100% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 96%;
+    --sidebar-accent-foreground: 215 20% 20%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 17 100% 53%;
+  }
+
+  .dark {
+    --background: 215 30% 7%;
+    --foreground: 0 0% 98%;
+
+    --card: 215 30% 10%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 215 30% 10%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 17 100% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 184 30% 55%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 215 30% 15%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 204 58% 33%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 62% 31%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 215 30% 15%;
+    --input: 215 30% 15%;
+    --ring: 17 100% 53%;
+    
+    /* Dark theme gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--orange)), hsl(var(--light-blue)));
+    --gradient-secondary: linear-gradient(180deg, hsl(var(--dark-blue)), hsl(var(--accent)));
+    --gradient-hero: linear-gradient(135deg, hsl(var(--orange) / 0.1), hsl(var(--light-blue) / 0.1));
+
+    --shadow-glow: 0 0 40px hsl(var(--orange) / 0.4);
+    --shadow-elegant: 0 10px 30px -10px hsl(var(--primary) / 0.4);
+
+    --sidebar-background: 215 30% 8%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 17 100% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 30% 12%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 215 30% 15%;
+    --sidebar-ring: 17 100% 53%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
