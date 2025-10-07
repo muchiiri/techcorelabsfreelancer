@@ -63,6 +63,12 @@ const crmMenuItems = [
     roles: ['superadmin', 'admin', 'user']
   },
   {
+    title: 'Payments',
+    url: '/admin/payments',
+    icon: CreditCard,
+    roles: ['superadmin', 'admin']
+  },
+  {
     title: 'Messages',
     url: '/admin/messages',
     icon: MessageSquare,

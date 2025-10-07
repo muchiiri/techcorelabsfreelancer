@@ -28,6 +28,7 @@ import AssigneeView from "./pages/admin/AssigneeView";
 import KYCManagement from "./pages/admin/KYCManagement";
 import Messages from "./pages/admin/Messages";
 import Calls from "./pages/admin/Calls";
+import PaymentsManagement from "./pages/admin/PaymentsManagement";
 import Settings from "./pages/admin/Settings";
 import KYCForm from "./pages/KYCForm";
 import AdminLayout from "./layouts/AdminLayout";
@@ -63,6 +64,7 @@ const App = () => (
                 <Route path="/admin/quotes" element={<AdminLayout><QuoteManagement /></AdminLayout>} />
                 <Route path="/admin/invoices" element={<AdminLayout><InvoiceManagement /></AdminLayout>} />
                 <Route path="/admin/receipts" element={<AdminLayout><ReceiptManagement /></AdminLayout>} />
+                <Route path="/admin/payments" element={<AdminLayout><PaymentsManagement /></AdminLayout>} />
                 <Route path="/admin/assignee-invoices" element={<AdminLayout><AssigneeInvoiceManagement /></AdminLayout>} />
                 <Route path="/admin/assignees" element={<AdminLayout><AssigneesManagement /></AdminLayout>} />
                 <Route path="/admin/assignees/:id" element={<AdminLayout><AssigneeView /></AdminLayout>} />

@@ -8,6 +8,20 @@ import type {
 
 // Project Assignee operations
 export const projectAssigneeService = {
+  async getAllUsers(): Promise<any[]> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, name, email, roles')
+        .order('name');
+      
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      return [];
+    }
+  },
   async getAll(): Promise<ProjectAssignee[]> {
     const { data, error } = await supabase
       .from('project_assignees')
