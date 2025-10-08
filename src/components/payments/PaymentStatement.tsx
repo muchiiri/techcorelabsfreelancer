@@ -411,11 +411,11 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
           <CardTitle>Payment Statement</CardTitle>
-          <CardDescription>Assignee: {assignee.name}</CardDescription>
+          <CardDescription>Assignee: {assignee.name || 'Unknown User'}</CardDescription>
         </div>
         <div className="text-right">
           <p className="text-sm font-medium">Statement Date: {statementDate}</p>
-          <p className="text-sm text-muted-foreground">Statement #: ST-{assignee.id.substring(0, 8)}</p>
+          <p className="text-sm text-muted-foreground">Statement #: ST-{(assignee.id || Math.random().toString(36).substring(2, 10)).substring(0, 8)}</p>
         </div>
       </CardHeader>
       
@@ -424,9 +424,9 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <h3 className="text-sm font-medium text-muted-foreground">Assignee Information</h3>
-            <p className="font-medium">{assignee.name}</p>
-            <p>{assignee.email}</p>
-            <p>Role: {assignee.roles?.join(', ')}</p>
+            <p className="font-medium">{assignee.name || 'Unknown User'}</p>
+            <p>{assignee.email || 'No email available'}</p>
+            <p>Role: {assignee.roles?.join(', ') || 'User'}</p>
           </div>
           
           <div className="text-right">

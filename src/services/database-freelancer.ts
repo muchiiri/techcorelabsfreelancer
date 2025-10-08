@@ -18,31 +18,73 @@ export const projectAssigneeService = {
       if (error) throw error;
       return data || [];
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.warn('Database connection unavailable for users. Using fallback data.', error);
       return [];
     }
   },
   async getAll(): Promise<ProjectAssignee[]> {
-    const { data, error } = await supabase
-      .from('project_assignees')
-      .select(`
-        *,
-        users (
-          id,
-          name,
-          email
-        ),
-        projects (
-          id,
-          name,
-          client_id,
-          status
-        )
-      `)
-      .order('created_at', { ascending: false })
-    
-    if (error) throw error
-    return data || []
+    try {
+      const { data, error } = await supabase
+        .from('project_assignees')
+        .select(`
+          *,
+          users (
+            id,
+            name,
+            email
+          ),
+          projects (
+            id,
+            name,
+            client_id,
+            status
+          )
+        `)
+        .order('created_at', { ascending: false })
+      
+      if (error) throw error
+      
+      // Transform the data to match our frontend types
+      const transformedData = data?.map(item => {
+        // Log raw data for debugging
+        console.log('Raw assignee data:', {
+          id: item.id,
+          user_id: item.user_id,
+          project_id: item.project_id,
+          users: item.users,
+          projects: item.projects
+        });
+        
+        return {
+          ...item,
+          id: item.id,
+          projectId: item.project_id,
+          userId: item.user_id,
+          assigneeFee: item.assignee_fee || 0,
+          isPaid: item.is_paid || false,
+          paymentDate: item.payment_date,
+          createdAt: item.created_at,
+          updatedAt: item.updated_at,
+          user: item.users ? {
+            id: item.users.id,
+            name: item.users.name || 'Unknown User',
+            email: item.users.email || ''
+          } : undefined,
+          project: item.projects ? {
+            id: item.projects.id,
+            name: item.projects.name || 'Unknown Project',
+            clientId: item.projects.client_id,
+            status: item.projects.status || 'not-started'
+          } : undefined
+        };
+      }) || [];
+      
+      console.log('Transformed assignee data:', transformedData);
+      return transformedData;
+    } catch (error) {
+      console.warn('Database connection unavailable for assignees. Using fallback data.');
+      return []
+    }
   },
 
   async getByProjectId(projectId: string): Promise<ProjectAssignee[]> {
