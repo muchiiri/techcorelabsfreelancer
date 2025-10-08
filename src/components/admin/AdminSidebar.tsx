@@ -93,7 +93,7 @@ const menuItems = [
     roles: ['superadmin', 'admin']
   },
   {
-    title: 'Assignee Invoices',
+    title: 'Assignments',
     url: '/admin/assignee-invoices',
     icon: FileText,
     roles: ['superadmin', 'admin']

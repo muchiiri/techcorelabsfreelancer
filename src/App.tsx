@@ -22,7 +22,7 @@ import ProjectManagement from "./pages/admin/ProjectManagement";
 import QuoteManagement from "./pages/admin/QuoteManagement";
 import InvoiceManagement from "./pages/admin/InvoiceManagement";
 import ReceiptManagement from "./pages/admin/ReceiptManagement";
-import AssigneeInvoiceManagement from "./pages/admin/AssigneeInvoiceManagement";
+import Assignments from "./pages/admin/Assignments";
 import AssigneesManagement from "./pages/admin/AssigneesManagement";
 import AssigneeView from "./pages/admin/AssigneeView";
 import KYCManagement from "./pages/admin/KYCManagement";
@@ -65,7 +65,7 @@ const App = () => (
                 <Route path="/admin/invoices" element={<AdminLayout><InvoiceManagement /></AdminLayout>} />
                 <Route path="/admin/receipts" element={<AdminLayout><ReceiptManagement /></AdminLayout>} />
                 <Route path="/admin/payments" element={<AdminLayout><PaymentsManagement /></AdminLayout>} />
-                <Route path="/admin/assignee-invoices" element={<AdminLayout><AssigneeInvoiceManagement /></AdminLayout>} />
+                <Route path="/admin/assignee-invoices" element={<AdminLayout><Assignments /></AdminLayout>} />
                 <Route path="/admin/assignees" element={<AdminLayout><AssigneesManagement /></AdminLayout>} />
                 <Route path="/admin/assignees/:id" element={<AdminLayout><AssigneeView /></AdminLayout>} />
                 <Route path="/admin/messages" element={<AdminLayout><Messages /></AdminLayout>} />
