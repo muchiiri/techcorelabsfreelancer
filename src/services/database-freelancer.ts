@@ -36,8 +36,16 @@ export const projectAssigneeService = {
           projects (
             id,
             name,
+            description,
             client_id,
-            status
+            status,
+            start_date,
+            end_date,
+            budget,
+            total_assignee_fees,
+            profit,
+            client_payment_status,
+            currency
           )
         `)
         .order('created_at', { ascending: false })
@@ -46,15 +54,6 @@ export const projectAssigneeService = {
       
       // Transform the data to match our frontend types
       const transformedData = data?.map(item => {
-        // Log raw data for debugging
-        console.log('Raw assignee data:', {
-          id: item.id,
-          user_id: item.user_id,
-          project_id: item.project_id,
-          users: item.users,
-          projects: item.projects
-        });
-        
         return {
           ...item,
           id: item.id,
@@ -73,13 +72,19 @@ export const projectAssigneeService = {
           project: item.projects ? {
             id: item.projects.id,
             name: item.projects.name || 'Unknown Project',
+            description: item.projects.description || '',
             clientId: item.projects.client_id,
-            status: item.projects.status || 'not-started'
+            status: item.projects.status || 'not-started',
+            startDate: item.projects.start_date || '',
+            endDate: item.projects.end_date || '',
+            budget: item.projects.budget || 0,
+            totalCost: item.projects.total_assignee_fees || 0,
+            totalPaid: item.projects.client_payment_status === 'paid' ? (item.projects.budget || 0) : 0,
+            currency: item.projects.currency || 'USD'
           } : undefined
         };
       }) || [];
       
-      console.log('Transformed assignee data:', transformedData);
       return transformedData;
     } catch (error) {
       console.warn('Database connection unavailable for assignees. Using fallback data.');

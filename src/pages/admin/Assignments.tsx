@@ -90,6 +90,7 @@ const Assignments = () => {
   // Filter to show only ongoing projects (not completed)
   const ongoingAssignments = assignments.filter(assignee => {
     const projectInfo = assignee.project || projects.find(p => p.id === assignee.projectId);
+    // Show projects that exist and are not in 'completed' status
     return projectInfo && projectInfo.status !== 'completed';
   });
   
