@@ -74,19 +74,18 @@ import {
   Building2,
   Users,
   FileText,
-  CreditCard,
-  Receipt,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Download,
-  Filter,
-  Search,
-  Calendar,
   DollarSign,
   User as UserIcon,
   PlusCircle,
   WifiOff,
+  LayoutGrid,
+  List,
+  Search,
+  Calendar,
+  CreditCard,
+  CheckCircle2,
+  XCircle,
+  Clock,
 } from 'lucide-react';
 
 const PaymentsManagement = () => {
@@ -95,25 +94,91 @@ const PaymentsManagement = () => {
   const { user } = useAuth();
   const { invoices, addInvoice, addReceipt } = useDocuments();
   
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [projectAssignees, setProjectAssignees] = useState<Record<string, ProjectAssignee[]>>({});
+  const [allAssigneesState, setAllAssignees] = useState<ProjectAssignee[]>([]);
+  const [isClientPaymentDialogOpen, setIsClientPaymentDialogOpen] = useState(false);
+  const [isAssigneePaymentDialogOpen, setIsAssigneePaymentDialogOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [selectedAssignee, setSelectedAssignee] = useState<ProjectAssignee | null>(null);
+  const [isClientStatementOpen, setIsClientStatementOpen] = useState(false);
+  const [isAssigneeStatementOpen, setIsAssigneeStatementOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [clientProjects, setClientProjects] = useState<Project[]>([]);
+  const [userAssignments, setUserAssignments] = useState<any[]>([]);
+  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [newProjectClient, setNewProjectClient] = useState<Client | null>(null);
+  
+  const [newProject, setNewProject] = useState({
+    name: '',
+    description: '',
+    clientId: '',
+    status: 'not-started' as ProjectStatus,
+    startDate: '',
+    endDate: '',
+    budget: 0,
+    currency: 'USD' as Currency,
+  });
+  
+  // State for filtering
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [clientFilter, setClientFilter] = useState('all');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
+  
+  // Set default view mode based on screen size (grid for mobile)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'grid';
+    }
+    return 'grid';
+  });
+  
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
+  
+  // Date range filters
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
+  
   // Mock users data for fallback
   const mockUsers = [
     {
       id: '1',
       name: 'John Doe',
       email: 'john@example.com',
-      roles: ['admin']
+      roles: ['admin'],
+      isActive: true,
+      createdAt: new Date().toISOString()
     },
     {
       id: '2',
       name: 'Jane Smith',
       email: 'jane@example.com',
-      roles: ['user']
+      roles: ['user'],
+      isActive: true,
+      createdAt: new Date().toISOString()
     },
     {
       id: '3',
       name: 'Admin User',
       email: 'admin@techcorelabs.com',
-      roles: ['superadmin']
+      roles: ['superadmin'],
+      isActive: true,
+      createdAt: new Date().toISOString()
     }
   ];
   
@@ -134,82 +199,21 @@ const PaymentsManagement = () => {
       id: 'a2',
       projectId: projects[1]?.id || 'p2',
       userId: '2',
-      assigneeFee: 1500,
+      assigneeFee: 800,
       isPaid: true,
-      paymentDate: new Date().toISOString().split('T')[0],
+      paymentDate: new Date().toISOString(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       user: mockUsers[1]
-    },
-    {
-      id: 'a3',
-      projectId: projects[0]?.id || 'p1',
-      userId: '3',
-      assigneeFee: 2000,
-      isPaid: false,
-      paymentDate: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      user: mockUsers[2]
     }
   ];
   
-  // State for project assignees
-  const [projectAssignees, setProjectAssignees] = useState<Record<string, ProjectAssignee[]>>({});
-  const [allAssignees, setAllAssignees] = useState<ProjectAssignee[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  
-  // State for payment dialogs
-  const [isClientPaymentDialogOpen, setIsClientPaymentDialogOpen] = useState(false);
-  const [isAssigneePaymentDialogOpen, setIsAssigneePaymentDialogOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [selectedAssignee, setSelectedAssignee] = useState<ProjectAssignee | null>(null);
-  
-  // State for payment statements
-  const [isClientStatementOpen, setIsClientStatementOpen] = useState(false);
-  const [isAssigneeStatementOpen, setIsAssigneeStatementOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [userAssignments, setUserAssignments] = useState<ProjectAssignee[]>([]);
-  
-  // State for new project modal
-  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
-  const [newProjectClient, setNewProjectClient] = useState<Client | null>(null);
-  const [newProject, setNewProject] = useState<{
-    name: string;
-    description: string;
-    status: ProjectStatus;
-    startDate: string;
-    endDate: string;
-    budget: number;
-    currency: Currency;
-  }>({    
-    name: '',
-    description: '',
-    status: 'not-started',
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
-    budget: 0,
-    currency: 'USD',
-  });
-  
-  // State for filtering
-  const [clientFilter, setClientFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
-  const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>('all');
-  
-  // State for offline mode
-  const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
-  
-  // Date range filters
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
-  
   // Load project assignees
   useEffect(() => {
+    if (isLoadingAssignees) return; // Prevent multiple simultaneous loads
+    
     const loadAllAssignees = async () => {
+      setIsLoadingAssignees(true);
       try {
         // Use the users from auth context instead of fetching
         // This assumes that users are already loaded in the auth context
@@ -259,7 +263,9 @@ const PaymentsManagement = () => {
                 }));
               }
             } catch (error) {
-              console.warn(`⚠️ Database unavailable for project ${project.name || project.id} assignees. Using demo data.`);
+              if (!isOfflineMode) {
+                console.warn(`⚠️ Database unavailable for project ${project.name || project.id} assignees. Using demo data.`);
+              }
               
               // Create mock assignees for this project as fallback
               const mockProjectAssignees = mockUsers.map((user, index) => ({
@@ -307,7 +313,9 @@ const PaymentsManagement = () => {
             setAllAssignees(enrichedMockAssignees);
           }
         } catch (error) {
-          console.warn('⚠️ Database unavailable for all assignees. Using offline mode with demo data.');
+          if (!isOfflineMode) {
+            console.warn('⚠️ Database unavailable for all assignees. Using offline mode with demo data.');
+          }
           // Use mock data with real project IDs if available
           const enrichedMockAssignees = mockAssignees.map(assignee => {
             // Try to match with a real project if possible
@@ -333,11 +341,14 @@ const PaymentsManagement = () => {
             variant: 'default',
           });
         }
+      } finally {
+        setIsLoadingAssignees(false);
       }
     };
     
     loadAllAssignees();
-  }, [projects, user, mockUsers]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects.length, user?.id]);
   
   // Filter projects based on client, status, and date range
   const filteredProjects = projects.filter(project => {
@@ -358,6 +369,13 @@ const PaymentsManagement = () => {
     
     return matchesClient && matchesStatus && matchesSearch && matchesDateRange;
   });
+  
+  // Flatten all assignees from all projects and merge with loaded assignees
+  // Deduplicate by ID to prevent duplicate keys in React
+  const allAssigneesRaw = [...Object.values(projectAssignees).flat(), ...allAssigneesState];
+  const allAssignees = Array.from(
+    new Map(allAssigneesRaw.map(assignee => [assignee.id, assignee])).values()
+  );
   
   // Filter assignees based on filters including date range
   const filteredAssignees = allAssignees.filter(assignee => {

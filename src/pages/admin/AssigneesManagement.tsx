@@ -18,7 +18,10 @@ import {
   Users,
   Search,
   Eye,
-  ExternalLink
+  ExternalLink,
+  LayoutGrid,
+  List,
+  DollarSign
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import type { ProjectAssignee, User, Project } from '@/types';
@@ -47,6 +50,26 @@ const AssigneesManagement = () => {
   }>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
+  
+  // Set default view mode based on screen size (grid for mobile)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'grid';
+    }
+    return 'grid';
+  });
+  
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
   
   // Load all assignees (users with tasker role)
   const loadAssignees = async () => {
@@ -128,6 +151,24 @@ const AssigneesManagement = () => {
           <h1 className="text-3xl font-bold">Assignees Management</h1>
           <p className="text-muted-foreground">Manage project assignees and their payments</p>
         </div>
+        
+        <Button
+          variant="outline"
+          onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+          aria-label="Toggle view"
+        >
+          {viewMode === 'grid' ? (
+            <>
+              <List className="h-4 w-4 mr-2" />
+              List View
+            </>
+          ) : (
+            <>
+              <LayoutGrid className="h-4 w-4 mr-2" />
+              Grid View
+            </>
+          )}
+        </Button>
       </div>
 
       {/* Search and Filter */}
@@ -150,24 +191,81 @@ const AssigneesManagement = () => {
         </CardContent>
       </Card>
 
-      {/* Assignees Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Assignees</CardTitle>
-          <CardDescription>
-            {filteredAssignees.length} {filteredAssignees.length === 1 ? 'assignee' : 'assignees'} found
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
+      {/* Assignees - Grid or List View */}
+      {loading ? (
+        <Card>
+          <CardContent className="py-10">
+            <div className="flex justify-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
-          ) : filteredAssignees.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+          </CardContent>
+        </Card>
+      ) : filteredAssignees.length === 0 ? (
+        <Card>
+          <CardContent className="py-10">
+            <div className="text-center text-muted-foreground">
               No assignees found.
             </div>
-          ) : (
+          </CardContent>
+        </Card>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredAssignees.map((assignee) => (
+            <Card key={assignee.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Users className="h-6 w-6 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-lg truncate">{assignee.name}</CardTitle>
+                      <CardDescription className="text-sm truncate">{assignee.email}</CardDescription>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Projects</p>
+                    <p className="text-lg font-semibold">{assigneeStats[assignee.id]?.projectCount || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Paid</p>
+                    <p className="text-lg font-semibold text-green-600">
+                      {formatCurrency(assigneeStats[assignee.id]?.totalPaid || 0, 'USD')}
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Pending</p>
+                  <p className="text-lg font-semibold text-orange-600">
+                    {formatCurrency(assigneeStats[assignee.id]?.totalPending || 0, 'USD')}
+                  </p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="w-full"
+                  onClick={() => handleViewAssignee(assignee)}
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  View Details
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Assignees</CardTitle>
+            <CardDescription>
+              {filteredAssignees.length} {filteredAssignees.length === 1 ? 'assignee' : 'assignees'} found
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -203,9 +301,9 @@ const AssigneesManagement = () => {
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCRM } from '@/contexts/CRMContext';
 import { useKYC } from '@/contexts/KYCContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,7 +46,9 @@ import {
   Edit,
   Trash2,
   Shield,
-  ExternalLink
+  ExternalLink,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import type { ClientLabel, ClientStatus } from '@/types';
 
@@ -124,6 +126,26 @@ const ClientManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterLabel, setFilterLabel] = useState<ClientLabel | 'all'>('all');
   const [filterStatus, setFilterStatus] = useState<ClientStatus | 'all'>('all');
+  
+  // Set default view mode based on screen size (grid for mobile)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'grid';
+    }
+    return 'grid';
+  });
+  
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
   
   const [newClient, setNewClient] = useState({
     name: '',
@@ -324,20 +346,39 @@ const ClientManagement = () => {
 
   return (
     <div className="space-y-6">
-      <style jsx global>{countrySelectStyles}</style>
+      <style dangerouslySetInnerHTML={{ __html: countrySelectStyles }} />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Client Management</h1>
           <p className="text-muted-foreground">Manage your clients and track their pipeline status</p>
         </div>
         
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Client
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+            aria-label="Toggle view"
+          >
+            {viewMode === 'grid' ? (
+              <>
+                <List className="h-4 w-4 mr-2" />
+                List View
+              </>
+            ) : (
+              <>
+                <LayoutGrid className="h-4 w-4 mr-2" />
+                Grid View
+              </>
+            )}
+          </Button>
+          
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Client
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New Client</DialogTitle>
@@ -507,6 +548,7 @@ const ClientManagement = () => {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Search and Filters */}

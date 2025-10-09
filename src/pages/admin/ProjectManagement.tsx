@@ -86,7 +86,26 @@ const ProjectManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [optimisticTaskUpdates, setOptimisticTaskUpdates] = useState<Record<string, TaskStatus>>({});
   const [projectAssignees, setProjectAssignees] = useState<Record<string, ProjectAssignee[]>>({});
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  
+  // Set default view mode based on screen size (grid for mobile, grid for desktop too)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'grid';
+    }
+    return 'grid';
+  });
+  
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
 
   // Load all project assignees on component mount
   useEffect(() => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -29,6 +29,8 @@ import {
   DollarSign,
   Building2,
   CheckCircle2,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import { formatCurrency } from '@/utils/currency';
@@ -44,6 +46,26 @@ const Assignments = () => {
   const [loading, setLoading] = useState(false);
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  
+  // Set default view mode based on screen size (grid for mobile)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'grid';
+    }
+    return 'grid';
+  });
+  
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
   
   // Format date
   const formatDate = (date: string) => {
@@ -97,32 +119,142 @@ const Assignments = () => {
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Assignments</h1>
-          <p className="text-muted-foreground">Track ongoing project assignments</p>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+            aria-label="Toggle view"
+          >
+            {viewMode === 'grid' ? (
+              <>
+                <List className="h-4 w-4 mr-2" />
+                List View
+              </>
+            ) : (
+              <>
+                <LayoutGrid className="h-4 w-4 mr-2" />
+                Grid View
+              </>
+            )}
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">Assignments</h1>
+            <p className="text-muted-foreground">Track ongoing project assignments</p>
+          </div>
         </div>
       </div>
 
-      {/* Assignments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Ongoing Project Assignments</CardTitle>
-          <CardDescription>
-            {ongoingAssignments.length} {ongoingAssignments.length === 1 ? 'assignment' : 'assignments'} for projects that are not yet complete
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
+      {/* Assignments - Grid or List View */}
+      {loading ? (
+        <Card>
+          <CardContent className="py-10">
+            <div className="flex justify-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
-          ) : ongoingAssignments.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+          </CardContent>
+        </Card>
+      ) : ongoingAssignments.length === 0 ? (
+        <Card>
+          <CardContent className="py-10">
+            <div className="text-center text-muted-foreground">
               <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No ongoing assignments found.</p>
               <p className="text-sm">All projects are either completed or have no assigned team members.</p>
             </div>
-          ) : (
+          </CardContent>
+        </Card>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {ongoingAssignments.map((assignee) => {
+            const userInfo = assignee.user || users.find(u => u.id === assignee.userId);
+            const userName = userInfo?.name || 'Unknown User';
+            const projectInfo = assignee.project || projects.find(p => p.id === assignee.projectId);
+            const projectName = projectInfo?.name || 'Unknown Project';
+            const projectStatus = projectInfo?.status || 'not-started';
+            const dueDate = projectInfo?.endDate;
+            const clientId = projectInfo?.clientId;
+            const client = clientId ? getClient(clientId) : null;
+            const clientName = client?.name || 'Unknown Client';
+            
+            let assignmentStatus = 'On Track';
+            let statusClassName = 'bg-green-100 text-green-800 border-green-300 dark:bg-green-900 dark:text-green-200';
+            
+            if (dueDate) {
+              const now = new Date();
+              const dueDateObj = new Date(dueDate);
+              const timeToDeadline = dueDateObj.getTime() - now.getTime();
+              const hoursToDeadline = timeToDeadline / (1000 * 60 * 60);
+              
+              if (hoursToDeadline < 0) {
+                assignmentStatus = 'Overdue';
+                statusClassName = 'bg-red-100 text-red-800 border-red-300 dark:bg-red-900 dark:text-red-200';
+              } else if (hoursToDeadline < 24) {
+                assignmentStatus = 'Due Soon';
+                statusClassName = 'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-900 dark:text-orange-200';
+              }
+            }
+            
+            return (
+              <Card key={assignee.id} className="hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <FileText className="h-5 w-5 text-primary" />
+                        {projectName}
+                      </CardTitle>
+                      <CardDescription className="mt-1">{clientName}</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Users className="h-4 w-4 text-muted-foreground" />
+                      <span>{userName}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <span>{dueDate ? formatDate(dueDate) : 'No due date'}</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="secondary">
+                      {projectStatus.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </Badge>
+                    <Badge className={statusClassName}>
+                      {assignmentStatus}
+                    </Badge>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      setSelectedProject(projectInfo || null);
+                      setIsProjectDialogOpen(true);
+                    }}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    View Project
+                  </Button>
+                </CardFooter>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Ongoing Project Assignments</CardTitle>
+            <CardDescription>
+              {ongoingAssignments.length} {ongoingAssignments.length === 1 ? 'assignment' : 'assignments'} for projects that are not yet complete
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -213,9 +345,9 @@ const Assignments = () => {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Project Details Dialog */}
       <Dialog open={isProjectDialogOpen} onOpenChange={setIsProjectDialogOpen}>
