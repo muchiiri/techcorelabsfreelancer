@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import type { User, UserRole } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,8 +44,19 @@ import {
   ToggleRight,
   Shield,
   User as UserIcon,
-  Crown
+  Crown,
+  Search,
+  LayoutGrid,
+  List,
+  Mail
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const UserManagementNew = () => {
   const { user, users, addUser, updateUser, deleteUser, toggleUserStatus } = useAuth();
@@ -57,6 +68,28 @@ const UserManagementNew = () => {
     email: '',
     roles: ['user'] as UserRole[]
   });
+  // Set default view mode based on screen size (grid for mobile)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640 ? 'grid' : 'list';
+    }
+    return 'list';
+  });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterRole, setFilterRole] = useState<UserRole | 'all'>('all');
+  const [filterStatus, setFilterStatus] = useState<'active' | 'inactive' | 'all'>('all');
+
+  // Update view mode on resize for mobile responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640 && viewMode === 'list') {
+        setViewMode('grid');
+      }
+    };
+    
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [viewMode]);
 
   // Only superadmin and admin can access this page
   if (!user?.roles?.includes('superadmin') && !user?.roles?.includes('admin')) {
@@ -184,6 +217,18 @@ const UserManagementNew = () => {
     return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
   };
 
+  // Filter users based on search and filters
+  const filteredUsers = users.filter(userData => {
+    const matchesSearch = userData.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         userData.email.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesRole = filterRole === 'all' || userData.roles.includes(filterRole);
+    const matchesStatus = filterStatus === 'all' || 
+                         (filterStatus === 'active' ? userData.isActive : !userData.isActive);
+    
+    return matchesSearch && matchesRole && matchesStatus;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -192,13 +237,32 @@ const UserManagementNew = () => {
           <p className="text-muted-foreground">Manage system users and their permissions</p>
         </div>
         
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add User
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+            aria-label="Toggle view"
+          >
+            {viewMode === 'grid' ? (
+              <>
+                <List className="h-4 w-4 mr-2" />
+                List View
+              </>
+            ) : (
+              <>
+                <LayoutGrid className="h-4 w-4 mr-2" />
+                Grid View
+              </>
+            )}
+          </Button>
+          
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Add User
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
@@ -251,28 +315,76 @@ const UserManagementNew = () => {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
+      {/* Search and Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Search & Filter</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search users by name or email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            
+            <Select value={filterRole} onValueChange={(value: UserRole | 'all') => setFilterRole(value)}>
+              <SelectTrigger className="w-full md:w-40">
+                <SelectValue placeholder="Filter by role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Roles</SelectItem>
+                <SelectItem value="superadmin">Superadmin</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="tasker">Tasker</SelectItem>
+                <SelectItem value="user">User</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            <Select value={filterStatus} onValueChange={(value: 'active' | 'inactive' | 'all') => setFilterStatus(value)}>
+              <SelectTrigger className="w-full md:w-40">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Users Display */}
       <Card>
         <CardHeader>
           <CardTitle>System Users</CardTitle>
           <CardDescription>
-            Manage user accounts, roles, and permissions. Total users: {users.length}
+            Total users: {filteredUsers.length} of {users.length}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((userData) => (
+          {viewMode === 'list' ? (
+            // List View - Table
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.map((userData) => (
                 <TableRow key={userData.id}>
                   <TableCell>
                     <div>
@@ -359,6 +471,112 @@ const UserManagementNew = () => {
               ))}
             </TableBody>
           </Table>
+          ) : (
+            // Grid View - Cards
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredUsers.map((userData) => (
+                <Card key={userData.id} className="hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base truncate flex items-center gap-2">
+                          {getRoleIcon(userData.roles)}
+                          {userData.name}
+                        </CardTitle>
+                        <CardDescription className="text-sm truncate mt-1">
+                          <div className="flex items-center gap-1">
+                            <Mail className="h-3 w-3" />
+                            {userData.email}
+                          </div>
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {userData.roles.map((role, index) => (
+                        <Badge key={index} className={getRoleColor([role])}>
+                          <span className="capitalize">{role}</span>
+                        </Badge>
+                      ))}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center justify-between pt-2 border-t">
+                      <Badge variant={userData.isActive ? "default" : "secondary"}>
+                        {userData.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                      <div className="text-xs text-muted-foreground">
+                        {new Date(userData.createdAt).toLocaleDateString()}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 pt-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleToggleStatus(userData.id)}
+                        disabled={userData.id === user?.id}
+                      >
+                        {userData.isActive ? (
+                          <ToggleLeft className="h-3 w-3 mr-1" />
+                        ) : (
+                          <ToggleRight className="h-3 w-3 mr-1" />
+                        )}
+                        {userData.isActive ? "Disable" : "Enable"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedUser(userData);
+                          setIsEditDialogOpen(true);
+                        }}
+                        disabled={userData.id === user?.id}
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={userData.id === user?.id}
+                          >
+                            <Trash2 className="h-3 w-3 text-destructive" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete User</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete {userData.name}? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                              onClick={() => handleDeleteUser(userData.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          
+          {filteredUsers.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              <UserIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p className="text-lg font-medium">No users found</p>
+              <p className="text-sm">Try adjusting your search or filters</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

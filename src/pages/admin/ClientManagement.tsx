@@ -601,7 +601,7 @@ const ClientManagement = () => {
         </CardContent>
       </Card>
 
-      {/* Clients Table */}
+      {/* Clients Display */}
       <Card>
         <CardHeader>
           <CardTitle>Clients</CardTitle>
@@ -610,86 +610,184 @@ const ClientManagement = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Label</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Projects</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          {viewMode === 'list' ? (
+            // List View - Table
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Label</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Projects</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredClients.map((client) => {
+                  const projectCount = getProjectsByClient(client.id).length;
+                  return (
+                    <TableRow key={client.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium flex items-center gap-2">
+                            <Building2 className="h-4 w-4 text-muted-foreground" />
+                            {client.name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">{client.company}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 text-sm">
+                            <Mail className="h-3 w-3" />
+                            {client.email}
+                          </div>
+                          {client.phone && (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Phone className="h-3 w-3" />
+                              {client.phone}
+                            </div>
+                          )}
+                          {client.city && (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <MapPin className="h-3 w-3" />
+                              {client.city}, {client.state}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getLabelColor(client.label)}>
+                          {client.label.charAt(0).toUpperCase() + client.label.slice(1)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(client.status)}>
+                          {client.status.replace('-', ' ').charAt(0).toUpperCase() + client.status.replace('-', ' ').slice(1)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm font-medium">{projectCount}</span>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(client.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button variant="ghost" size="sm" onClick={() => handleViewClient(client)}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleEditClient(client)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => handleDeleteClient(client)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            // Grid View - Cards
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredClients.map((client) => {
                 const projectCount = getProjectsByClient(client.id).length;
                 return (
-                  <TableRow key={client.id}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-muted-foreground" />
-                          {client.name}
+                  <Card key={client.id} className="hover:shadow-md transition-shadow">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Building2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                            <CardTitle className="text-base truncate">{client.name}</CardTitle>
+                          </div>
+                          <CardDescription className="text-sm truncate">
+                            {client.company}
+                          </CardDescription>
                         </div>
-                        <div className="text-sm text-muted-foreground">{client.company}</div>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-sm">
-                          <Mail className="h-3 w-3" />
-                          {client.email}
+                      <div className="flex gap-2 mt-2">
+                        <Badge className={getLabelColor(client.label)}>
+                          {client.label.charAt(0).toUpperCase() + client.label.slice(1)}
+                        </Badge>
+                        <Badge className={getStatusColor(client.status)}>
+                          {client.status.replace('-', ' ').charAt(0).toUpperCase() + client.status.replace('-', ' ').slice(1)}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Mail className="h-3 w-3 flex-shrink-0" />
+                          <span className="truncate">{client.email}</span>
                         </div>
                         {client.phone && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Phone className="h-3 w-3" />
-                            {client.phone}
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Phone className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{client.phone}</span>
                           </div>
                         )}
                         {client.city && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <MapPin className="h-3 w-3" />
-                            {client.city}, {client.state}
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <MapPin className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{client.city}, {client.state}</span>
                           </div>
                         )}
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getLabelColor(client.label)}>
-                        {client.label.charAt(0).toUpperCase() + client.label.slice(1)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusColor(client.status)}>
-                        {client.status.replace('-', ' ').charAt(0).toUpperCase() + client.status.replace('-', ' ').slice(1)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm font-medium">{projectCount}</span>
-                    </TableCell>
-                    <TableCell>
-                      {new Date(client.createdAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => handleViewClient(client)}>
-                          <Eye className="h-4 w-4" />
+                      
+                      <div className="flex items-center justify-between pt-2 border-t">
+                        <div className="text-sm text-muted-foreground">
+                          <span className="font-medium">{projectCount}</span> {projectCount === 1 ? 'project' : 'projects'}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {new Date(client.createdAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2 pt-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="flex-1"
+                          onClick={() => handleViewClient(client)}
+                        >
+                          <Eye className="h-3 w-3 mr-1" />
+                          View
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleEditClient(client)}>
-                          <Edit className="h-4 w-4" />
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handleEditClient(client)}
+                        >
+                          <Edit className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDeleteClient(client)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handleDeleteClient(client)}
+                        >
+                          <Trash2 className="h-3 w-3 text-destructive" />
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </CardContent>
+                  </Card>
                 );
               })}
-            </TableBody>
-          </Table>
+            </div>
+          )}
+          
+          {filteredClients.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p className="text-lg font-medium">No clients found</p>
+              <p className="text-sm">Try adjusting your search or filters</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
