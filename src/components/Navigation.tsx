@@ -1,104 +1,20 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth, UserRole } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import {
+  Home,
   LayoutDashboard,
   Users,
   Building2,
   FolderKanban,
-  FileText,
-  Receipt,
   CreditCard,
+  ClipboardList,
+  UserCheck,
   Settings,
+  UserCircle,
   LogOut,
-  MessageSquare,
-  Phone,
-  Shield,
-  Star,
 } from 'lucide-react';
-
-// CRM menu items with role-based access
-const crmMenuItems = [
-  {
-    title: 'Dashboard',
-    url: '/admin',
-    icon: LayoutDashboard,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'User Management',
-    url: '/admin/users',
-    icon: Users,
-    roles: ['superadmin']
-  },
-  {
-    title: 'Clients',
-    url: '/admin/clients',
-    icon: Building2,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Projects',
-    url: '/admin/projects',
-    icon: FolderKanban,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Quotes',
-    url: '/admin/quotes',
-    icon: FileText,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Invoices',
-    url: '/admin/invoices',
-    icon: CreditCard,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Receipts',
-    url: '/admin/receipts',
-    icon: Receipt,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Payments',
-    url: '/admin/payments',
-    icon: CreditCard,
-    roles: ['superadmin', 'admin']
-  },
-  {
-    title: 'Messages',
-    url: '/admin/messages',
-    icon: MessageSquare,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Calls',
-    url: '/admin/calls',
-    icon: Phone,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'KYC',
-    url: '/admin/kyc',
-    icon: Shield,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Feedback',
-    url: '/admin/feedback',
-    icon: Star,
-    roles: ['superadmin', 'admin', 'user']
-  },
-  {
-    title: 'Settings',
-    url: '/admin/settings',
-    icon: Settings,
-    roles: ['superadmin', 'admin', 'user']
-  }
-];
 
 const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -115,11 +31,6 @@ const Navigation = () => {
     }
     setIsMenuOpen(false);
   };
-
-  // Filter menu items based on user roles
-  const allowedCrmItems = crmMenuItems.filter(item => 
-    user?.roles && item.roles.some(role => user.roles.includes(role as UserRole))
-  );
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border/50">
@@ -223,13 +134,13 @@ const Navigation = () => {
 
       {/* Mobile Menu Overlay */}
       <div 
-        className={`min-[780px]:hidden absolute top-16 left-0 right-0 bg-background/95 backdrop-blur-lg border-b border-border/50 transform transition-all duration-300 ease-in-out ${
+        className={`min-[780px]:hidden absolute top-16 left-0 right-0 bg-background/95 backdrop-blur-lg border-b border-border/50 transform transition-all duration-300 ease-in-out max-h-[calc(100vh-4rem)] overflow-y-auto ${
           isMenuOpen 
             ? 'opacity-100 translate-y-0 pointer-events-auto' 
             : 'opacity-0 -translate-y-4 pointer-events-none'
         }`}
       >
-        <div className="container mx-auto px-6 py-4 space-y-4">
+        <div className="container mx-auto px-6 py-4 space-y-1">
           {!isAuthenticated ? (
             // Public navigation for non-authenticated users
             <>
@@ -259,32 +170,116 @@ const Navigation = () => {
               </button>
             </>
           ) : (
-            // CRM navigation for authenticated users - Now includes ALL menu items including KYC and Feedback
+            // CRM navigation for authenticated users
             <>
-              {allowedCrmItems.map((item) => {
-                const IconComponent = item.icon;
-                return (
-                  <Link
-                    key={item.title}
-                    to={item.url}
-                    onClick={() => setIsMenuOpen(false)}
-                    className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
-                  >
-                    <IconComponent className="h-5 w-5" />
-                    {item.title}
-                  </Link>
-                );
-              })}
-              <button
-                onClick={() => {
-                  logout();
-                  setIsMenuOpen(false);
-                }}
+              <div className="px-4 py-3 text-sm text-foreground/60 border-b border-border/50">
+                Welcome, {user?.name}
+              </div>
+              
+              <Link
+                to="/"
+                onClick={() => setIsMenuOpen(false)}
                 className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
               >
-                <LogOut className="h-5 w-5" />
-                Logout
-              </button>
+                <Home className="h-5 w-5" />
+                Main Site
+              </Link>
+              
+              <Link
+                to="/admin/dashboard"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <LayoutDashboard className="h-5 w-5" />
+                Dashboard
+              </Link>
+              
+              {user?.roles?.includes('superadmin') && (
+                <Link
+                  to="/admin/users"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                >
+                  <Users className="h-5 w-5" />
+                  User Management
+                </Link>
+              )}
+              
+              <Link
+                to="/admin/clients"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <Building2 className="h-5 w-5" />
+                Clients
+              </Link>
+              
+              <Link
+                to="/admin/projects"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <FolderKanban className="h-5 w-5" />
+                Projects
+              </Link>
+              
+              <Link
+                to="/admin/payments"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <CreditCard className="h-5 w-5" />
+                Payments
+              </Link>
+              
+              <Link
+                to="/admin/assignments"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <ClipboardList className="h-5 w-5" />
+                Assignments
+              </Link>
+              
+              <Link
+                to="/admin/assignees"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <UserCheck className="h-5 w-5" />
+                Assignees
+              </Link>
+              
+              <Link
+                to="/admin/settings"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <Settings className="h-5 w-5" />
+                Settings
+              </Link>
+              
+              <Link
+                to="/admin/profile"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <UserCircle className="h-5 w-5" />
+                My Profile
+              </Link>
+              
+              <div className="border-t border-border/50 mt-2 pt-2">
+                <button
+                  onClick={() => {
+                    logout();
+                    setIsMenuOpen(false);
+                  }}
+                  className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                >
+                  <LogOut className="h-5 w-5" />
+                  Logout
+                </button>
+              </div>
             </>
           )}
         </div>
