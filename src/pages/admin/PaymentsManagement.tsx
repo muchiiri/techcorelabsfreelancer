@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useCRM } from '@/contexts/CRMContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,6 +8,11 @@ import { formatDate } from '@/utils/date';
 import { projectAssigneeService, assigneeInvoiceService } from '@/services/database-freelancer';
 import type { Client, Project, ProjectAssignee, User, Currency, ProjectStatus } from '@/types';
 import { ClientPaymentStatement, AssigneePaymentStatement } from '@/components/payments/PaymentStatement';
+
+// Lazy load document management components
+const QuoteManagement = lazy(() => import('./QuoteManagement'));
+const InvoiceManagement = lazy(() => import('./InvoiceManagement'));
+const ReceiptManagement = lazy(() => import('./ReceiptManagement'));
 
 // UI Components
 import {
@@ -643,9 +648,12 @@ const PaymentsManagement = () => {
       </div>
       
       <Tabs defaultValue="clients" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-5 lg:w-auto">
           <TabsTrigger value="clients">Client Payments</TabsTrigger>
           <TabsTrigger value="assignees">Assignee Payments</TabsTrigger>
+          <TabsTrigger value="quotes">Quotes</TabsTrigger>
+          <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          <TabsTrigger value="receipts">Receipts</TabsTrigger>
         </TabsList>
         
         {/* Client Payments Tab */}
@@ -1038,6 +1046,54 @@ const PaymentsManagement = () => {
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+        
+        {/* Quotes Tab */}
+        <TabsContent value="quotes" className="space-y-4">
+          <Suspense fallback={
+            <Card>
+              <CardContent className="py-10">
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  <span className="ml-3 text-muted-foreground">Loading quotes...</span>
+                </div>
+              </CardContent>
+            </Card>
+          }>
+            <QuoteManagement />
+          </Suspense>
+        </TabsContent>
+        
+        {/* Invoices Tab */}
+        <TabsContent value="invoices" className="space-y-4">
+          <Suspense fallback={
+            <Card>
+              <CardContent className="py-10">
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  <span className="ml-3 text-muted-foreground">Loading invoices...</span>
+                </div>
+              </CardContent>
+            </Card>
+          }>
+            <InvoiceManagement />
+          </Suspense>
+        </TabsContent>
+        
+        {/* Receipts Tab */}
+        <TabsContent value="receipts" className="space-y-4">
+          <Suspense fallback={
+            <Card>
+              <CardContent className="py-10">
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  <span className="ml-3 text-muted-foreground">Loading receipts...</span>
+                </div>
+              </CardContent>
+            </Card>
+          }>
+            <ReceiptManagement />
+          </Suspense>
         </TabsContent>
       </Tabs>
       

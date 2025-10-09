@@ -69,24 +69,6 @@ const menuItems = [
     roles: ['superadmin', 'admin', 'user']
   },
   {
-    title: 'Quotes',
-    url: '/admin/quotes',
-    icon: FileText,
-    roles: ['superadmin', 'admin']
-  },
-  {
-    title: 'Invoices',
-    url: '/admin/invoices',
-    icon: Receipt,
-    roles: ['superadmin', 'admin']
-  },
-  {
-    title: 'Receipts',
-    url: '/admin/receipts',
-    icon: CreditCard,
-    roles: ['superadmin', 'admin']
-  },
-  {
     title: 'Payments',
     url: '/admin/payments',
     icon: Wallet,
@@ -167,7 +149,7 @@ const AdminSidebar = () => {
 
   // Check if user has any of the required roles for each menu item
   const allowedItems = menuItems.filter(item => 
-    item.roles.some(role => user.roles?.includes(role))
+    item.roles.some(role => user.roles?.includes(role as any))
   );
 
   const isActive = (path: string) => location.pathname === path;
