@@ -26,7 +26,7 @@ const receiptSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
   amount: z.number().min(0.01, 'Amount must be greater than 0'),
   currency: z.enum(['USD', 'KES', 'KWD', 'AED']),
-  paymentMethod: z.enum(['cash', 'check', 'bank_transfer', 'card', 'other']),
+  paymentMethod: z.enum(['cash', 'check', 'bank-transfer', 'card']),
   paymentDate: z.string().min(1, 'Payment date is required'),
   referenceNumber: z.string().optional(),
   notes: z.string().optional(),
@@ -225,9 +225,8 @@ const ReceiptForm: React.FC<ReceiptFormProps> = ({ invoiceId, onClose }) => {
                       <SelectContent>
                         <SelectItem value="cash">Cash</SelectItem>
                         <SelectItem value="check">Check</SelectItem>
-                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                        <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
                         <SelectItem value="card">Credit/Debit Card</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

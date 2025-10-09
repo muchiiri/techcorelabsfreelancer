@@ -120,7 +120,7 @@ export interface Receipt {
   clientId: string;
   amount: number;
   currency: Currency;
-  paymentMethod: 'cash' | 'check' | 'bank_transfer' | 'card' | 'other';
+  paymentMethod: 'cash' | 'check' | 'bank-transfer' | 'card';
   paymentDate: string;
   referenceNumber?: string;
   notes: string;

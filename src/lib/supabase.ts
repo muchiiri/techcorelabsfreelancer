@@ -291,7 +291,7 @@ export type Database = {
           client_id: string
           amount: number
           currency: 'USD' | 'KES' | 'KWD' | 'AED'
-          payment_method: 'cash' | 'card' | 'bank_transfer' | 'check' | 'other'
+          payment_method: 'cash' | 'check' | 'bank-transfer' | 'card'
           payment_date: string
           reference_number: string | null
           notes: string
@@ -477,7 +477,7 @@ export type Database = {
       task_priority: 'low' | 'medium' | 'high'
       quote_status: 'draft' | 'sent' | 'approved' | 'rejected' | 'expired'
       invoice_status: 'unpaid' | 'partial' | 'paid' | 'overdue'
-      payment_method: 'cash' | 'card' | 'bank_transfer' | 'check' | 'other'
+      payment_method: 'cash' | 'check' | 'bank-transfer' | 'card'
       feedback_status: 'new' | 'reviewed' | 'addressed' | 'archived'
     }
   }

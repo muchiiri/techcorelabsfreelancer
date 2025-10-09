@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import html2pdf from 'html2pdf.js';
 import { formatCurrency } from '@/utils/currency';
 import { formatDate } from '@/utils/date';
+import { useSettings } from '@/contexts/SettingsContext';
+import { exportClientStatementToPDF, exportAssigneeStatementToPDF } from '@/utils/paymentStatementPDF';
 import type { Client, Project, ProjectAssignee, User } from '@/types';
 
 // UI Components
@@ -95,27 +96,6 @@ const exportToCSV = (data: any[], filename: string) => {
   }
 };
 
-// Function to prepare for PDF export
-const preparePDFExport = (elementId: string, filename: string) => {
-  const element = document.getElementById(elementId);
-  if (!element) {
-    console.error(`Element with ID ${elementId} not found`);
-    alert(`Error: Could not find the statement to export`);
-    return;
-  }
-  
-  const opt = {
-    margin: 10,
-    filename: `${filename}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2 },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-  };
-  
-  // Generate PDF
-  html2pdf().set(opt).from(element).save();
-};
-
 export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
   client,
   projects,
@@ -123,6 +103,8 @@ export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
   users,
   onClose,
 }) => {
+  const { companySettings, getLogoUrl } = useSettings();
+  
   // State for filters
   const [filters, setFilters] = useState<StatementFilters>({
     showPaid: true,
@@ -347,7 +329,13 @@ export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
             </Button>
             <Button 
               size="sm"
-              onClick={() => preparePDFExport('client-statement', `${client.name}-payment-statement`)}
+              onClick={() => exportClientStatementToPDF(
+                client,
+                clientProjects,
+                projectAssignees,
+                companySettings,
+                getLogoUrl()
+              )}
             >
               <Download className="h-4 w-4 mr-2" />
               Download PDF
@@ -366,6 +354,8 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
   clients,
   onClose,
 }) => {
+  const { companySettings, getLogoUrl } = useSettings();
+  
   // State for filters
   const [filters, setFilters] = useState<StatementFilters>({
     showPaid: true,
@@ -584,7 +574,14 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
             </Button>
             <Button 
               size="sm"
-              onClick={() => preparePDFExport('assignee-statement', `${assignee.name}-payment-statement`)}
+              onClick={() => exportAssigneeStatementToPDF(
+                assignee,
+                filteredAssignments,
+                projects,
+                clients,
+                companySettings,
+                getLogoUrl()
+              )}
             >
               <Download className="h-4 w-4 mr-2" />
               Download PDF

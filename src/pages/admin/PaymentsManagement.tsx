@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useCRM } from '@/contexts/CRMContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDocuments } from '@/contexts/DocumentContext';
 import { formatCurrency } from '@/utils/currency';
 import { formatDate } from '@/utils/date';
 import { projectAssigneeService, assigneeInvoiceService } from '@/services/database-freelancer';
@@ -87,6 +88,7 @@ const PaymentsManagement = () => {
   const { toast } = useToast();
   const { clients, projects, getClient, addProject, updateProject } = useCRM();
   const { user } = useAuth();
+  const { invoices, addInvoice, addReceipt } = useDocuments();
   
   // Mock users data for fallback
   const mockUsers = [
@@ -381,16 +383,63 @@ const PaymentsManagement = () => {
   // Handle marking client payment as paid
   const handleMarkClientPaymentAsPaid = async (projectId: string, paymentDate: string) => {
     try {
+      // Get the project details
+      const project = projects.find(p => p.id === projectId);
+      if (!project) {
+        throw new Error('Project not found');
+      }
+
+      // Check if an invoice already exists for this project
+      let projectInvoice = invoices.find(inv => 
+        inv.clientId === project.clientId && 
+        inv.notes?.includes(project.name)
+      );
+
+      // If no invoice exists, create one
+      if (!projectInvoice) {
+        projectInvoice = await addInvoice({
+          clientId: project.clientId,
+          lineItems: [{
+            id: '1',
+            description: project.name,
+            quantity: 1,
+            rate: project.budget,
+            amount: project.budget
+          }],
+          subtotal: project.budget,
+          taxRate: 0,
+          taxAmount: 0,
+          discountRate: 0,
+          discountAmount: 0,
+          total: project.budget,
+          currency: project.currency || 'USD',
+          status: 'paid',
+          dueDate: paymentDate,
+          notes: `Invoice for project: ${project.name}`
+        });
+      }
+
+      // Create a receipt for the payment
+      await addReceipt({
+        invoiceId: projectInvoice.id,
+        clientId: project.clientId,
+        amount: project.budget,
+        currency: project.currency || 'USD',
+        paymentMethod: 'bank-transfer',
+        paymentDate: paymentDate,
+        referenceNumber: `PAY-${projectId.substring(0, 8).toUpperCase()}`,
+        notes: `Payment received for project: ${project.name}`,
+        updatedAt: new Date().toISOString()
+      });
+      
       // Update project client payment status using CRM context
       await updateProject(projectId, {
-        clientPaymentStatus: 'paid',
-        // Store payment date in a custom field
-        paymentDate: paymentDate
+        clientPaymentStatus: 'paid'
       });
       
       toast({
         title: 'Success',
-        description: 'Client payment marked as paid.',
+        description: 'Client payment marked as paid and receipt generated.',
       });
       
       // Close the dialog
@@ -399,7 +448,7 @@ const PaymentsManagement = () => {
       console.error('Failed to mark payment as paid:', error);
       toast({
         title: 'Error',
-        description: 'Failed to update payment status.',
+        description: 'Failed to update payment status or generate receipt.',
         variant: 'destructive',
       });
     }
