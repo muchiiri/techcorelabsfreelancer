@@ -373,12 +373,16 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         start_date: updates.startDate,
         end_date: updates.endDate,
         budget: updates.budget,
-        currency: updates.currency
+        currency: updates.currency,
+        client_payment_status: updates.clientPaymentStatus,
+        assignee_payment_status: updates.assigneePaymentStatus,
+        total_assignee_fees: updates.totalAssigneeFees,
+        profit: updates.profit
       });
       
       // Update local state
       setProjects(prev => prev.map(project => 
-        project.id === id ? { ...project, ...updates } : project
+        project.id === id ? { ...project, ...updates, clientPaymentStatus: updates.clientPaymentStatus, assigneePaymentStatus: updates.assigneePaymentStatus, totalAssigneeFees: updates.totalAssigneeFees, profit: updates.profit } : project
       ));
       
       return dbProject;
