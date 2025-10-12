@@ -136,12 +136,6 @@ const menuItems = [
     roles: ['tasker']
   },
   {
-    title: 'My Invoices',
-    url: '/tasker/invoices',
-    icon: Receipt,
-    roles: ['tasker']
-  },
-  {
     title: 'My Profile',
     url: '/profile',
     icon: UserCog,

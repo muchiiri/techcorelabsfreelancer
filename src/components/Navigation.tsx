@@ -14,6 +14,8 @@ import {
   Settings,
   UserCircle,
   LogOut,
+  Wallet,
+  Receipt,
 } from 'lucide-react';
 
 const Navigation = () => {
@@ -169,8 +171,8 @@ const Navigation = () => {
                 Contact
               </button>
             </>
-          ) : (
-            // CRM navigation for authenticated users
+          ) : user?.roles?.includes('tasker') ? (
+            // Tasker navigation
             <>
               <div className="px-4 py-3 text-sm text-foreground/60 border-b border-border/50">
                 Welcome, {user?.name}
@@ -186,13 +188,80 @@ const Navigation = () => {
               </Link>
               
               <Link
-                to="/admin/dashboard"
+                to="/tasker/dashboard"
                 onClick={() => setIsMenuOpen(false)}
                 className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
               >
                 <LayoutDashboard className="h-5 w-5" />
-                Dashboard
+                My Dashboard
               </Link>
+              
+              <Link
+                to="/tasker/assignments"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <FolderKanban className="h-5 w-5" />
+                My Assignments
+              </Link>
+              
+              <Link
+                to="/tasker/payments"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <Wallet className="h-5 w-5" />
+                My Payments
+              </Link>
+              
+              <Link
+                to="/profile"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <UserCircle className="h-5 w-5" />
+                My Profile
+              </Link>
+              
+              <div className="border-t border-border/50 mt-2 pt-2">
+                <button
+                  onClick={() => {
+                    logout();
+                    setIsMenuOpen(false);
+                  }}
+                  className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                >
+                  <LogOut className="h-5 w-5" />
+                  Logout
+                </button>
+              </div>
+            </>
+          ) : (
+            // Admin/User CRM navigation
+            <>
+              <div className="px-4 py-3 text-sm text-foreground/60 border-b border-border/50">
+                Welcome, {user?.name}
+              </div>
+              
+              <Link
+                to="/"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <Home className="h-5 w-5" />
+                Main Site
+              </Link>
+              
+              {(user?.roles?.includes('superadmin') || user?.roles?.includes('admin')) && (
+                <Link
+                  to="/admin/dashboard"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                >
+                  <LayoutDashboard className="h-5 w-5" />
+                  Dashboard
+                </Link>
+              )}
               
               {user?.roles?.includes('superadmin') && (
                 <Link
@@ -223,32 +292,36 @@ const Navigation = () => {
                 Projects
               </Link>
               
-              <Link
-                to="/admin/payments"
-                onClick={() => setIsMenuOpen(false)}
-                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
-              >
-                <CreditCard className="h-5 w-5" />
-                Payments
-              </Link>
-              
-              <Link
-                to="/admin/assignments"
-                onClick={() => setIsMenuOpen(false)}
-                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
-              >
-                <ClipboardList className="h-5 w-5" />
-                Assignments
-              </Link>
-              
-              <Link
-                to="/admin/assignees"
-                onClick={() => setIsMenuOpen(false)}
-                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
-              >
-                <UserCheck className="h-5 w-5" />
-                Assignees
-              </Link>
+              {(user?.roles?.includes('superadmin') || user?.roles?.includes('admin')) && (
+                <>
+                  <Link
+                    to="/admin/payments"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                  >
+                    <CreditCard className="h-5 w-5" />
+                    Payments
+                  </Link>
+                  
+                  <Link
+                    to="/admin/assignee-invoices"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                  >
+                    <ClipboardList className="h-5 w-5" />
+                    Assignments
+                  </Link>
+                  
+                  <Link
+                    to="/admin/assignees"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+                  >
+                    <UserCheck className="h-5 w-5" />
+                    Assignees
+                  </Link>
+                </>
+              )}
               
               <Link
                 to="/admin/settings"
@@ -260,7 +333,7 @@ const Navigation = () => {
               </Link>
               
               <Link
-                to="/admin/profile"
+                to="/profile"
                 onClick={() => setIsMenuOpen(false)}
                 className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
               >

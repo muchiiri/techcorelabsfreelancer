@@ -15,6 +15,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -48,6 +55,7 @@ const TaskerPayments: React.FC = () => {
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
+  const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
 
   useEffect(() => {
     const loadPayments = async () => {
@@ -143,10 +151,20 @@ const TaskerPayments: React.FC = () => {
           <h1 className="text-3xl font-bold">My Payments</h1>
           <p className="text-muted-foreground">Track your payment history and status</p>
         </div>
-        <Button onClick={handleDownloadStatement} className="gap-2">
-          <Download className="h-4 w-4" />
-          Download Statement
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => setIsStatementDialogOpen(true)} 
+            className="gap-2"
+          >
+            <FileText className="h-4 w-4" />
+            View Statement
+          </Button>
+          <Button onClick={handleDownloadStatement} className="gap-2">
+            <Download className="h-4 w-4" />
+            Download PDF
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -364,6 +382,197 @@ const TaskerPayments: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Payment Statement Dialog */}
+      <Dialog open={isStatementDialogOpen} onOpenChange={setIsStatementDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl flex items-center gap-2">
+              <FileText className="h-6 w-6" />
+              Payment Statement
+            </DialogTitle>
+            <DialogDescription>
+              Complete overview of your assignments and payment status
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Header Info */}
+            <div className="bg-muted/50 p-6 rounded-lg border">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Assignee Name</p>
+                  <p className="font-semibold text-lg">{user?.name}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Email</p>
+                  <p className="font-medium">{user?.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Generated On</p>
+                  <p className="font-medium">{new Date().toLocaleDateString()}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Assignments</p>
+                  <p className="font-medium">{assignments.length}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="border-green-200 bg-green-50/50">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Earned</p>
+                      <p className="text-2xl font-bold text-green-600">
+                        {formatCurrency(stats.totalEarned, primaryCurrency)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.paidCount} {stats.paidCount === 1 ? 'project' : 'projects'}
+                      </p>
+                    </div>
+                    <CheckCircle2 className="h-8 w-8 text-green-500" />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-yellow-200 bg-yellow-50/50">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Pending</p>
+                      <p className="text-2xl font-bold text-yellow-600">
+                        {formatCurrency(stats.pendingPayments, primaryCurrency)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stats.unpaidCount} {stats.unpaidCount === 1 ? 'project' : 'projects'}
+                      </p>
+                    </div>
+                    <Clock className="h-8 w-8 text-yellow-500" />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-blue-200 bg-blue-50/50">
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Expected</p>
+                      <p className="text-2xl font-bold text-blue-600">
+                        {formatCurrency(stats.totalEarned + stats.pendingPayments, primaryCurrency)}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        All assignments
+                      </p>
+                    </div>
+                    <DollarSign className="h-8 w-8 text-blue-500" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Projects Breakdown - Paid */}
+            {assignments.filter(a => a.isPaid).length > 0 && (
+              <div>
+                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  Paid Projects ({assignments.filter(a => a.isPaid).length})
+                </h3>
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-green-50">
+                      <TableRow>
+                        <TableHead>Project</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Fee</TableHead>
+                        <TableHead>Payment Date</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assignments.filter(a => a.isPaid).map((assignment) => (
+                        <TableRow key={assignment.id}>
+                          <TableCell className="font-medium">
+                            {assignment.project?.name || 'N/A'}
+                          </TableCell>
+                          <TableCell>
+                            {getClientName(assignment.project?.clientId || '')}
+                          </TableCell>
+                          <TableCell className="font-semibold text-green-600">
+                            {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {assignment.paymentDate 
+                              ? new Date(assignment.paymentDate).toLocaleDateString()
+                              : '-'}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
+            {/* Projects Breakdown - Unpaid */}
+            {assignments.filter(a => !a.isPaid).length > 0 && (
+              <div>
+                <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-yellow-500" />
+                  Pending Payments ({assignments.filter(a => !a.isPaid).length})
+                </h3>
+                <div className="border rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-yellow-50">
+                      <TableRow>
+                        <TableHead>Project</TableHead>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Fee</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assignments.filter(a => !a.isPaid).map((assignment) => (
+                        <TableRow key={assignment.id}>
+                          <TableCell className="font-medium">
+                            {assignment.project?.name || 'N/A'}
+                          </TableCell>
+                          <TableCell>
+                            {getClientName(assignment.project?.clientId || '')}
+                          </TableCell>
+                          <TableCell className="font-semibold text-yellow-600">
+                            {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
+                              Pending
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button variant="outline" onClick={() => setIsStatementDialogOpen(false)}>
+                Close
+              </Button>
+              <Button onClick={() => {
+                handleDownloadStatement();
+                setIsStatementDialogOpen(false);
+              }} className="gap-2">
+                <Download className="h-4 w-4" />
+                Download PDF
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

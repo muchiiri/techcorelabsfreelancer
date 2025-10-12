@@ -78,7 +78,6 @@ const App = () => (
                 <Route path="/tasker/dashboard" element={<AdminLayout><TaskerDashboard /></AdminLayout>} />
                 <Route path="/tasker/assignments" element={<AdminLayout><TaskerAssignments /></AdminLayout>} />
                 <Route path="/tasker/payments" element={<AdminLayout><TaskerPayments /></AdminLayout>} />
-                <Route path="/tasker/invoices" element={<AdminLayout><TaskerDashboard defaultTab="invoices" /></AdminLayout>} />
                 <Route path="/profile" element={<AdminLayout><UserProfile /></AdminLayout>} />
                 <Route path="/feedback" element={<FeedbackForm />} />
                 <Route path="/kyc/:token" element={<KYCForm />} />
