@@ -154,60 +154,6 @@ const PaymentsManagement = () => {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   
-  // Mock users data for fallback
-  const mockUsers = [
-    {
-      id: '1',
-      name: 'John Doe',
-      email: 'john@example.com',
-      roles: ['admin'],
-      isActive: true,
-      createdAt: new Date().toISOString()
-    },
-    {
-      id: '2',
-      name: 'Jane Smith',
-      email: 'jane@example.com',
-      roles: ['user'],
-      isActive: true,
-      createdAt: new Date().toISOString()
-    },
-    {
-      id: '3',
-      name: 'Admin User',
-      email: 'admin@techcorelabs.com',
-      roles: ['superadmin'],
-      isActive: true,
-      createdAt: new Date().toISOString()
-    }
-  ];
-  
-  // Mock assignees data for fallback
-  const mockAssignees = [
-    {
-      id: 'a1',
-      projectId: projects[0]?.id || 'p1',
-      userId: '1',
-      assigneeFee: 1200,
-      isPaid: false,
-      paymentDate: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      user: mockUsers[0]
-    },
-    {
-      id: 'a2',
-      projectId: projects[1]?.id || 'p2',
-      userId: '2',
-      assigneeFee: 800,
-      isPaid: true,
-      paymentDate: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      user: mockUsers[1]
-    }
-  ];
-  
   // Load project assignees
   useEffect(() => {
     if (isLoadingAssignees) return; // Prevent multiple simultaneous loads
@@ -219,13 +165,12 @@ const PaymentsManagement = () => {
         // This assumes that users are already loaded in the auth context
         if (user) {
           try {
-            // If we need all users, we should get them from a context or service
+            // Load all users from database
             const allUsers = await projectAssigneeService.getAllUsers();
-            setUsers(allUsers && allUsers.length > 0 ? allUsers : mockUsers);
+            setUsers(allUsers || []);
           } catch (error) {
-            console.warn('⚠️ Database unavailable. Using offline mode with demo data.');
-            // Fallback to mock users data
-            setUsers(mockUsers);
+            console.warn('⚠️ Database unavailable. No users loaded.');
+            setUsers([]);
             setIsOfflineMode(true);
           }
         }
@@ -235,57 +180,15 @@ const PaymentsManagement = () => {
           if (!projectAssignees[project.id]) {
             try {
               const assignees = await projectAssigneeService.getByProjectId(project.id);
-              if (assignees && assignees.length > 0) {
-                setProjectAssignees(prev => ({
-                  ...prev,
-                  [project.id]: assignees
-                }));
-              } else {
-                // Create mock assignees for this project if none found
-                const mockProjectAssignees = mockUsers.map((user, index) => ({
-                  id: `mock-${project.id}-${user.id}`,
-                  projectId: project.id,
-                  userId: user.id,
-                  assigneeFee: 1000 + (index * 500), // Different fees for each user
-                  isPaid: index % 2 === 0, // Alternate paid status
-                  paymentDate: index % 2 === 0 ? new Date().toISOString().split('T')[0] : null,
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  user: user
-                }));
-                
-                // Only use 1-2 mock assignees per project to be realistic
-                const limitedMockAssignees = mockProjectAssignees.slice(0, 1 + Math.floor(Math.random() * 2));
-                
-                setProjectAssignees(prev => ({
-                  ...prev,
-                  [project.id]: limitedMockAssignees
-                }));
-              }
-            } catch (error) {
-              if (!isOfflineMode) {
-                console.warn(`⚠️ Database unavailable for project ${project.name || project.id} assignees. Using demo data.`);
-              }
-              
-              // Create mock assignees for this project as fallback
-              const mockProjectAssignees = mockUsers.map((user, index) => ({
-                id: `mock-${project.id}-${user.id}`,
-                projectId: project.id,
-                userId: user.id,
-                assigneeFee: 1000 + (index * 500), // Different fees for each user
-                isPaid: index % 2 === 0, // Alternate paid status
-                paymentDate: index % 2 === 0 ? new Date().toISOString().split('T')[0] : null,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                user: user
-              }));
-              
-              // Only use 1-2 mock assignees per project to be realistic
-              const limitedMockAssignees = mockProjectAssignees.slice(0, 1 + Math.floor(Math.random() * 2));
-              
               setProjectAssignees(prev => ({
                 ...prev,
-                [project.id]: limitedMockAssignees
+                [project.id]: assignees || []
+              }));
+            } catch (error) {
+              console.warn(`⚠️ Failed to load assignees for project ${project.name || project.id}`);
+              setProjectAssignees(prev => ({
+                ...prev,
+                [project.id]: []
               }));
             }
           }
@@ -294,51 +197,19 @@ const PaymentsManagement = () => {
         // Load all assignees for the assignee tab
         try {
           const allAssigneesData = await projectAssigneeService.getAll();
-          if (allAssigneesData && allAssigneesData.length > 0) {
-            setAllAssignees(allAssigneesData);
-          } else {
-            console.info('ℹ️ No assignees found in database. Using demo data for demonstration.');
-            // Use mock data with real project IDs if available
-            const enrichedMockAssignees = mockAssignees.map(assignee => {
-              // Try to match with a real project if possible
-              const projectId = projects.length > 0 ? 
-                projects[Math.floor(Math.random() * projects.length)].id : 
-                assignee.projectId;
-              
-              return {
-                ...assignee,
-                projectId
-              };
-            });
-            setAllAssignees(enrichedMockAssignees);
-          }
+          setAllAssignees(allAssigneesData || []);
         } catch (error) {
-          if (!isOfflineMode) {
-            console.warn('⚠️ Database unavailable for all assignees. Using offline mode with demo data.');
-          }
-          // Use mock data with real project IDs if available
-          const enrichedMockAssignees = mockAssignees.map(assignee => {
-            // Try to match with a real project if possible
-            const projectId = projects.length > 0 ? 
-              projects[Math.floor(Math.random() * projects.length)].id : 
-              assignee.projectId;
-            
-            return {
-              ...assignee,
-              projectId
-            };
-          });
-          setAllAssignees(enrichedMockAssignees);
+          console.warn('⚠️ Failed to load assignees from database.');
+          setAllAssignees([]);
           setIsOfflineMode(true);
         }
       } catch (error) {
-        console.warn('⚠️ Unexpected error loading payment data. Using offline mode.');
-        // Don't show error toast if we're successfully using offline mode
+        console.warn('⚠️ Unexpected error loading payment data.');
         if (!isOfflineMode) {
           toast({
-            title: 'Offline Mode',
-            description: 'Database connection unavailable. Using demo data.',
-            variant: 'default',
+            title: 'Database Error',
+            description: 'Failed to load payment data from database.',
+            variant: 'destructive',
           });
         }
       } finally {
@@ -480,6 +351,7 @@ const PaymentsManagement = () => {
   // Handle marking assignee payment as paid
   const handleMarkAssigneePaymentAsPaid = async (assigneeId: string, paymentDate: string) => {
     try {
+      // Mark as paid in database
       await projectAssigneeService.markAsPaid(assigneeId, paymentDate);
       
       toast({
@@ -487,12 +359,14 @@ const PaymentsManagement = () => {
         description: 'Assignee payment marked as paid.',
       });
       
-      // Refresh assignee data
-      const updatedAssignees = await projectAssigneeService.getByProjectId(selectedAssignee?.projectId || '');
-      setProjectAssignees(prev => ({
-        ...prev,
-        [selectedAssignee?.projectId || '']: updatedAssignees
-      }));
+      // Refresh assignee data from database
+      if (selectedAssignee?.projectId) {
+        const updatedAssignees = await projectAssigneeService.getByProjectId(selectedAssignee.projectId);
+        setProjectAssignees(prev => ({
+          ...prev,
+          [selectedAssignee.projectId]: updatedAssignees
+        }));
+      }
       
       // Also update all assignees list
       const allAssigneesData = await projectAssigneeService.getAll();
@@ -503,7 +377,7 @@ const PaymentsManagement = () => {
       console.error('Failed to mark assignee payment as paid:', error);
       toast({
         title: 'Error',
-        description: 'Failed to update assignee payment status.',
+        description: 'Failed to update assignee payment status. Please check database connection.',
         variant: 'destructive',
       });
     }
@@ -659,7 +533,7 @@ const PaymentsManagement = () => {
           {isOfflineMode && (
             <Badge variant="outline" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
               <WifiOff className="h-3 w-3 mr-1" />
-              Offline Mode (Using Demo Data)
+              Offline Mode (Database Unavailable)
             </Badge>
           )}
         </div>
