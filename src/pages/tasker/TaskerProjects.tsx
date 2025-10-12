@@ -4,6 +4,15 @@ import { useCRM } from '@/contexts/CRMContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -37,19 +46,29 @@ import {
   List,
   CircleDot,
   Square,
-  CheckSquare
+  CheckSquare,
+  Edit,
+  Plus,
+  Trash2,
+  Save,
+  X
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
-import type { ProjectAssignee, Task } from '@/types';
+import type { ProjectAssignee, Task, ProjectStatus, Currency } from '@/types';
+import { toast } from '@/hooks/use-toast';
 
 const TaskerProjects = () => {
   const { user } = useAuth();
-  const { clients } = useCRM();
+  const { clients, updateProject } = useCRM();
   const [assignments, setAssignments] = useState<ProjectAssignee[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAssignment, setSelectedAssignment] = useState<ProjectAssignee | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<any>(null);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [saving, setSaving] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
     return typeof window !== 'undefined' && window.innerWidth < 640 ? 'grid' : 'grid';
   });
@@ -99,7 +118,7 @@ const TaskerProjects = () => {
     setIsViewDialogOpen(true);
   };
 
-  const handleToggleTask = (taskId: string, currentStatus: string) => {
+  const handleToggleTask = async (taskId: string, currentStatus: string) => {
     if (!selectedAssignment?.project) return;
     
     const updatedTasks = selectedAssignment.project.tasks?.map(task => 
@@ -108,25 +127,139 @@ const TaskerProjects = () => {
         : task
     );
     
-    setSelectedAssignment({
-      ...selectedAssignment,
-      project: {
-        ...selectedAssignment.project,
-        tasks: updatedTasks || []
-      }
+    // Update in database
+    try {
+      await updateProject(selectedAssignment.project.id, {
+        tasks: updatedTasks,
+        updatedAt: new Date().toISOString()
+      });
+      
+      // Update local state
+      setSelectedAssignment({
+        ...selectedAssignment,
+        project: {
+          ...selectedAssignment.project,
+          tasks: updatedTasks || []
+        }
+      });
+      
+      setAssignments(prev => prev.map(a => 
+        a.id === selectedAssignment.id 
+          ? {
+              ...a,
+              project: {
+                ...a.project!,
+                tasks: updatedTasks || []
+              }
+            }
+          : a
+      ));
+    } catch (error) {
+      console.error('Error updating task:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update task status',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleEditProject = (assignment: ProjectAssignee) => {
+    setEditingProject({
+      ...assignment.project,
+      assigneeFee: assignment.assigneeFee,
+      assignmentId: assignment.id
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleAddTask = () => {
+    if (!newTaskTitle.trim() || !editingProject) return;
+    
+    const newTask: Task = {
+      id: `task_${Date.now()}`,
+      projectId: editingProject.id,
+      title: newTaskTitle.trim(),
+      status: 'todo',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    setEditingProject({
+      ...editingProject,
+      tasks: [...(editingProject.tasks || []), newTask]
     });
     
-    setAssignments(prev => prev.map(a => 
-      a.id === selectedAssignment.id 
-        ? {
-            ...a,
-            project: {
-              ...a.project!,
-              tasks: updatedTasks || []
-            }
-          }
-        : a
-    ));
+    setNewTaskTitle('');
+  };
+
+  const handleRemoveTask = (taskId: string) => {
+    if (!editingProject) return;
+    
+    setEditingProject({
+      ...editingProject,
+      tasks: editingProject.tasks?.filter((t: Task) => t.id !== taskId) || []
+    });
+  };
+
+  const handleSaveProject = async () => {
+    if (!editingProject || !user) return;
+    
+    setSaving(true);
+    try {
+      // Prepare project updates (excluding assigneeFee which belongs to assignment)
+      const projectUpdates = {
+        description: editingProject.description,
+        status: editingProject.status,
+        startDate: editingProject.startDate,
+        endDate: editingProject.endDate,
+        tasks: editingProject.tasks,
+        updatedAt: new Date().toISOString()
+      };
+      
+      // Update project with ID and updates separately
+      await updateProject(editingProject.id, projectUpdates);
+      
+      // Update assignment fee if changed
+      if (editingProject.assigneeFee !== undefined) {
+        const assignment = assignments.find(a => a.id === editingProject.assignmentId);
+        if (assignment && assignment.assigneeFee !== editingProject.assigneeFee) {
+          await projectAssigneeService.update(editingProject.assignmentId, {
+            assignee_fee: editingProject.assigneeFee
+          });
+        }
+      }
+      
+      // Refresh assignments
+      const updatedAssignments = await projectAssigneeService.getByUserId(user.id);
+      setAssignments(updatedAssignments);
+      
+      // Update selected assignment if view dialog is open
+      if (selectedAssignment) {
+        const updatedAssignment = updatedAssignments.find(a => a.id === editingProject.assignmentId);
+        if (updatedAssignment) {
+          setSelectedAssignment(updatedAssignment);
+        }
+      }
+      
+      toast({
+        title: 'Success',
+        description: 'Project updated successfully',
+      });
+      
+      setIsEditDialogOpen(false);
+      setEditingProject(null);
+      setNewTaskTitle('');
+    } catch (error) {
+      console.error('Error saving project:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update project. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Filter assignments
@@ -250,16 +383,27 @@ const TaskerProjects = () => {
                   </div>
                 </div>
 
-                {/* View Button */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleViewProject(assignment)}
-                  className="w-full gap-2 group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                >
-                  <Eye className="h-4 w-4" />
-                  View Details
-                </Button>
+                {/* Action Buttons */}
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleViewProject(assignment)}
+                    className="flex-1 gap-2"
+                  >
+                    <Eye className="h-4 w-4" />
+                    View
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => handleEditProject(assignment)}
+                    className="flex-1 gap-2"
+                  >
+                    <Edit className="h-4 w-4" />
+                    Edit
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -308,15 +452,26 @@ const TaskerProjects = () => {
                     {assignment.project?.endDate ? new Date(assignment.project.endDate).toLocaleDateString() : '-'}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleViewProject(assignment)}
-                      className="gap-1"
-                    >
-                      <Eye className="h-3 w-3" />
-                      View
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewProject(assignment)}
+                        className="gap-1"
+                      >
+                        <Eye className="h-3 w-3" />
+                        View
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleEditProject(assignment)}
+                        className="gap-1"
+                      >
+                        <Edit className="h-3 w-3" />
+                        Edit
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -482,6 +637,211 @@ const TaskerProjects = () => {
                     <p>No tasks assigned yet</p>
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Project Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl flex items-center gap-2">
+              <Edit className="h-6 w-6" />
+              Edit Project
+            </DialogTitle>
+            <DialogDescription>
+              Update project details, tasks, dates, and your fee
+            </DialogDescription>
+          </DialogHeader>
+          
+          {editingProject && (
+            <div className="space-y-6">
+              {/* Project Description */}
+              <div className="space-y-2">
+                <Label htmlFor="description">Project Description</Label>
+                <Textarea
+                  id="description"
+                  value={editingProject.description || ''}
+                  onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
+                  placeholder="Enter project description..."
+                  rows={4}
+                  className="resize-none"
+                />
+              </div>
+
+              {/* Status and Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="status">Project Status</Label>
+                  <Select
+                    value={editingProject.status}
+                    onValueChange={(value: ProjectStatus) => setEditingProject({ ...editingProject, status: value })}
+                  >
+                    <SelectTrigger id="status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="not-started">Not Started</SelectItem>
+                      <SelectItem value="in-progress">In Progress</SelectItem>
+                      <SelectItem value="on-hold">On Hold</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="startDate">Start Date</Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    value={editingProject.startDate ? editingProject.startDate.split('T')[0] : ''}
+                    onChange={(e) => setEditingProject({ ...editingProject, startDate: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="endDate">End Date</Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={editingProject.endDate ? editingProject.endDate.split('T')[0] : ''}
+                    onChange={(e) => setEditingProject({ ...editingProject, endDate: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Your Fee */}
+              <div className="space-y-2">
+                <Label htmlFor="assigneeFee">Your Fee</Label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <Input
+                      id="assigneeFee"
+                      type="number"
+                      step="0.01"
+                      value={editingProject.assigneeFee || 0}
+                      onChange={(e) => setEditingProject({ ...editingProject, assigneeFee: parseFloat(e.target.value) || 0 })}
+                      className="pl-10"
+                      placeholder="0.00"
+                    />
+                  </div>
+                  <Badge variant="secondary" className="px-3 py-2">
+                    {editingProject.currency || 'USD'}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  This is your fee for this project assignment
+                </p>
+              </div>
+
+              {/* Project Tasks */}
+              <div className="space-y-4 border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-base font-semibold">Project Tasks</Label>
+                  <Badge variant="secondary">
+                    {editingProject.tasks?.filter((t: Task) => t.status === 'done').length || 0} / {editingProject.tasks?.length || 0} completed
+                  </Badge>
+                </div>
+
+                {/* Add Task Form */}
+                <div className="flex gap-2">
+                  <Input
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    placeholder="Enter new task title..."
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddTask();
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleAddTask}
+                    disabled={!newTaskTitle.trim()}
+                    className="gap-2"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Task
+                  </Button>
+                </div>
+
+                {/* Task List */}
+                {editingProject.tasks && editingProject.tasks.length > 0 ? (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {editingProject.tasks.map((task: Task) => (
+                      <div
+                        key={task.id}
+                        className="flex items-center gap-3 p-3 rounded-lg border bg-card"
+                      >
+                        <div className="flex-1">
+                          <p className="font-medium">{task.title}</p>
+                          <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                            <span>Status:</span>
+                            <Badge variant={task.status === 'done' ? 'default' : 'secondary'} className="text-xs">
+                              {task.status === 'done' ? 'Done' : 'To Do'}
+                            </Badge>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleRemoveTask(task.id)}
+                          className="gap-1"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground border rounded-lg bg-muted/30">
+                    <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No tasks yet. Add your first task above.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-2 border-t pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditDialogOpen(false);
+                    setEditingProject(null);
+                    setNewTaskTitle('');
+                  }}
+                  disabled={saving}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleSaveProject}
+                  disabled={saving}
+                  className="gap-2"
+                >
+                  {saving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
           )}
