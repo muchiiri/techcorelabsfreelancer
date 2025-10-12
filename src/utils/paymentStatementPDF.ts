@@ -207,6 +207,12 @@ export const exportClientStatementToPDF = (
     currentY
   );
 
+  // Determine primary currency from projects (use first project's currency or USD as fallback)
+  const primaryCurrency = projects.length > 0 ? projects[0].currency : 'USD';
+  
+  // Check if all projects use the same currency
+  const hasMixedCurrencies = projects.some(p => p.currency !== primaryCurrency);
+  
   // Calculate totals
   const totalBudget = projects.reduce((sum, project) => sum + project.budget, 0);
   const totalPaid = projects
@@ -232,15 +238,20 @@ export const exportClientStatementToPDF = (
   doc.setFontSize(8);
   doc.setFont(FONTS.regular, 'normal');
   doc.text('Total:', boxX + 3, boxY + 10);
-  doc.text(formatCurrency(totalBudget, 'USD'), boxX + 40, boxY + 10, { align: 'right' });
+  doc.text(
+    hasMixedCurrencies 
+      ? `${formatCurrency(totalBudget, primaryCurrency)} (Mixed)` 
+      : formatCurrency(totalBudget, primaryCurrency), 
+    boxX + 40, boxY + 10, { align: 'right' }
+  );
 
   doc.setTextColor(COLORS.success);
   doc.text('Paid:', boxX + 3, boxY + 15);
-  doc.text(formatCurrency(totalPaid, 'USD'), boxX + 40, boxY + 15, { align: 'right' });
+  doc.text(formatCurrency(totalPaid, primaryCurrency), boxX + 40, boxY + 15, { align: 'right' });
 
   doc.setTextColor(COLORS.warning);
   doc.text('Unpaid:', boxX + 3, boxY + 20);
-  doc.text(formatCurrency(totalUnpaid, 'USD'), boxX + 40, boxY + 20, { align: 'right' });
+  doc.text(formatCurrency(totalUnpaid, primaryCurrency), boxX + 40, boxY + 20, { align: 'right' });
 
   currentY += 5;
 
@@ -305,6 +316,13 @@ export const exportAssigneeStatementToPDF = (
     currentY
   );
 
+  // Determine primary currency from assignments/projects
+  const assignmentProjects = assignments.map(a => projects.find(p => p.id === a.projectId)).filter(Boolean);
+  const primaryCurrency = assignmentProjects.length > 0 ? assignmentProjects[0]!.currency : 'USD';
+  
+  // Check if all assignments use the same currency
+  const hasMixedCurrencies = assignmentProjects.some(p => p!.currency !== primaryCurrency);
+  
   // Calculate totals
   const totalFees = assignments.reduce((sum, assignment) => sum + assignment.assigneeFee, 0);
   const totalPaid = assignments
@@ -328,15 +346,20 @@ export const exportAssigneeStatementToPDF = (
   doc.setFontSize(8);
   doc.setFont(FONTS.regular, 'normal');
   doc.text('Total:', boxX + 3, boxY + 10);
-  doc.text(formatCurrency(totalFees, 'USD'), boxX + 40, boxY + 10, { align: 'right' });
+  doc.text(
+    hasMixedCurrencies 
+      ? `${formatCurrency(totalFees, primaryCurrency)} (Mixed)` 
+      : formatCurrency(totalFees, primaryCurrency), 
+    boxX + 40, boxY + 10, { align: 'right' }
+  );
 
   doc.setTextColor(COLORS.success);
   doc.text('Paid:', boxX + 3, boxY + 15);
-  doc.text(formatCurrency(totalPaid, 'USD'), boxX + 40, boxY + 15, { align: 'right' });
+  doc.text(formatCurrency(totalPaid, primaryCurrency), boxX + 40, boxY + 15, { align: 'right' });
 
   doc.setTextColor(COLORS.warning);
   doc.text('Unpaid:', boxX + 3, boxY + 20);
-  doc.text(formatCurrency(totalUnpaid, 'USD'), boxX + 40, boxY + 20, { align: 'right' });
+  doc.text(formatCurrency(totalUnpaid, primaryCurrency), boxX + 40, boxY + 20, { align: 'right' });
 
   currentY += 5;
 
