@@ -197,11 +197,20 @@ const Navigation = () => {
               </Link>
               
               <Link
-                to="/tasker/assignments"
+                to="/tasker/projects"
                 onClick={() => setIsMenuOpen(false)}
                 className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
               >
                 <FolderKanban className="h-5 w-5" />
+                My Projects
+              </Link>
+              
+              <Link
+                to="/tasker/assignments"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-3 w-full text-left text-foreground/80 hover:text-foreground hover:bg-muted/50 px-4 py-3 rounded-lg transition-all duration-200 hover:translate-x-2"
+              >
+                <ClipboardList className="h-5 w-5" />
                 My Assignments
               </Link>
               

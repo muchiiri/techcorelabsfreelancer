@@ -3,30 +3,25 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/utils/currency';
 import { 
-  Calendar,
   DollarSign,
-  FileText,
   CheckCircle2,
   Clock,
   AlertCircle,
-  ChevronRight
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  BarChart3,
+  Target,
+  Zap
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
-import { assigneeInvoiceService } from '@/services/database-freelancer';
-import type { ProjectAssignee, AssigneeInvoice } from '@/types';
+import type { ProjectAssignee } from '@/types';
 
-interface TaskerDashboardProps {
-  defaultTab?: 'projects' | 'invoices';
-}
-
-const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'projects' }) => {
+const TaskerDashboard: React.FC = () => {
   const { user } = useAuth();
   const [assignedProjects, setAssignedProjects] = useState<any[]>([]);
-  const [invoices, setInvoices] = useState<AssigneeInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     activeProjects: 0,
@@ -46,10 +41,6 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
         const assigneeData = await projectAssigneeService.getByUserId(user.id);
         
         setAssignedProjects(assigneeData);
-        
-        // Load invoices
-        const invoiceData = await assigneeInvoiceService.getByAssigneeId(user.id);
-        setInvoices(invoiceData || []);
         
         // Calculate stats
         const active = assigneeData.filter(p => 
@@ -94,21 +85,6 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
         return 'bg-green-100 text-green-800';
       case 'on-hold':
         return 'bg-yellow-100 text-yellow-800';
-      case 'cancelled':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getInvoiceStatusColor = (status: string): string => {
-    switch (status) {
-      case 'draft':
-        return 'bg-gray-100 text-gray-800';
-      case 'sent':
-        return 'bg-blue-100 text-blue-800';
-      case 'paid':
-        return 'bg-green-100 text-green-800';
       case 'cancelled':
         return 'bg-red-100 text-red-800';
       default:
@@ -174,190 +150,353 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
         </Card>
       </div>
 
-      {/* Main Content */}
-      <Tabs defaultValue={defaultTab}>
-        <TabsList>
-          <TabsTrigger value="projects">My Projects</TabsTrigger>
-          <TabsTrigger value="invoices">My Invoices</TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="projects" className="space-y-4">
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      ) : assignedProjects.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <BarChart3 className="h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">No Data Available</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Start taking on projects to see your analytics
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Performance Metrics */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Target className="h-4 w-4" />
+                  Completion Rate
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold">
+                      {assignedProjects.length > 0 
+                        ? Math.round((stats.completedProjects / assignedProjects.length) * 100)
+                        : 0}%
+                    </span>
+                    <Badge variant="secondary" className="bg-green-100 text-green-800">
+                      <TrendingUp className="h-3 w-3 mr-1" />
+                      Good
+                    </Badge>
+                  </div>
+                  <Progress 
+                    value={assignedProjects.length > 0 ? (stats.completedProjects / assignedProjects.length) * 100 : 0} 
+                    className="h-2" 
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {stats.completedProjects} of {assignedProjects.length} projects completed
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <DollarSign className="h-4 w-4" />
+                  Average Fee
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="text-2xl font-bold">
+                    {formatCurrency(
+                      assignedProjects.length > 0 
+                        ? assignedProjects.reduce((sum, a) => sum + (a.assigneeFee || 0), 0) / assignedProjects.length
+                        : 0,
+                      assignedProjects[0]?.project?.currency || 'USD'
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Per project average
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Zap className="h-4 w-4" />
+                  Payment Rate
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl font-bold">
+                      {assignedProjects.length > 0
+                        ? Math.round((assignedProjects.filter(a => a.isPaid).length / assignedProjects.length) * 100)
+                        : 0}%
+                    </span>
+                  </div>
+                  <Progress 
+                    value={assignedProjects.length > 0 ? (assignedProjects.filter(a => a.isPaid).length / assignedProjects.length) * 100 : 0} 
+                    className="h-2" 
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {assignedProjects.filter(a => a.isPaid).length} projects paid
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Earnings Over Time */}
           <Card>
             <CardHeader>
-              <CardTitle>Assigned Projects</CardTitle>
-              <CardDescription>
-                Projects you are currently assigned to work on
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5" />
+                    Earnings Over Time
+                  </CardTitle>
+                  <CardDescription>
+                    Monthly earnings breakdown for the last 6 months
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              {loading ? (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : assignedProjects.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  You don't have any assigned projects yet.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {assignedProjects.map((assignment) => (
-                    <Card key={assignment.id} className="overflow-hidden">
-                      <div className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h3 className="font-medium">{assignment.project?.name || 'Loading...'}</h3>
-                            <p className="text-sm text-muted-foreground">
-                              Assigned: {new Date(assignment.createdAt).toLocaleDateString()}
-                            </p>
+              {(() => {
+                const monthlyEarnings: { [key: string]: number } = {};
+                const now = new Date();
+                
+                // Initialize last 6 months
+                for (let i = 5; i >= 0; i--) {
+                  const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                  monthlyEarnings[key] = 0;
+                }
+                
+                // Calculate earnings per month
+                assignedProjects.forEach(assignment => {
+                  if (assignment.isPaid && assignment.paymentDate) {
+                    const date = new Date(assignment.paymentDate);
+                    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                    if (monthlyEarnings[key] !== undefined) {
+                      monthlyEarnings[key] += assignment.assigneeFee || 0;
+                    }
+                  }
+                });
+                
+                const maxEarning = Math.max(...Object.values(monthlyEarnings), 1);
+                
+                return (
+                  <div className="space-y-4">
+                    {/* Chart Area */}
+                    <div className="relative h-64 flex items-end justify-between gap-2 px-2">
+                      {/* Y-axis gridlines */}
+                      <div className="absolute inset-0 flex flex-col justify-between py-2">
+                        {[100, 75, 50, 25, 0].map((percent) => (
+                          <div key={percent} className="flex items-center">
+                            <span className="text-xs text-muted-foreground w-16 text-right pr-2">
+                              {formatCurrency((maxEarning * percent) / 100, assignedProjects[0]?.project?.currency || 'USD')}
+                            </span>
+                            <div className="flex-1 border-t border-dashed border-muted-foreground/20"></div>
                           </div>
-                          <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
-                            {assignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
-                          </Badge>
-                        </div>
-                        
-                        {assignment.project?.description && (
-                          <div className="mt-2">
-                            <p className="text-sm text-muted-foreground">{assignment.project.description}</p>
-                          </div>
-                        )}
-                        
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-sm mb-2">
-                            <span className="text-muted-foreground">Progress</span>
-                            <span className="font-medium">{assignment.project?.progress || 0}%</span>
-                          </div>
-                          <Progress value={assignment.project?.progress || 0} className="h-2" />
-                        </div>
-                        
-                        <div className="mt-4 grid grid-cols-2 gap-4">
-                          <div>
-                            <p className="text-sm font-medium">Your Fee</p>
-                            <p className="text-lg font-bold text-green-600">
-                              {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium">Payment Status</p>
-                            <Badge variant="outline" className={assignment.isPaid ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
-                              {assignment.isPaid ? 'Paid' : 'Pending'}
-                            </Badge>
-                          </div>
-                        </div>
-                        
-                        {assignment.project?.startDate && (
-                          <div className="mt-4 grid grid-cols-2 gap-4">
-                            <div>
-                              <p className="text-sm font-medium">Start Date</p>
-                              <p className="text-sm text-muted-foreground">
-                                {new Date(assignment.project.startDate).toLocaleDateString()}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium">End Date</p>
-                              <p className="text-sm text-muted-foreground">
-                                {assignment.project.endDate ? new Date(assignment.project.endDate).toLocaleDateString() : 'Not set'}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                        
-                        {assignment.paymentDate && (
-                          <div className="mt-2">
-                            <p className="text-sm font-medium">Payment Date</p>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(assignment.paymentDate).toLocaleDateString()}
-                            </p>
-                          </div>
-                        )}
+                        ))}
                       </div>
-                    </Card>
-                  ))}
-                </div>
-              )}
+                      
+                      {/* Bars */}
+                      {Object.entries(monthlyEarnings).map(([month, amount], index) => {
+                        const [year, monthNum] = month.split('-');
+                        const monthName = new Date(parseInt(year), parseInt(monthNum) - 1).toLocaleDateString('en-US', { month: 'short' });
+                        const heightPercentage = (amount / maxEarning) * 100;
+                        
+                        return (
+                          <div key={month} className="flex-1 flex flex-col items-center gap-2 relative z-10">
+                            {/* Bar */}
+                            <div className="w-full flex flex-col items-center">
+                              <div 
+                                className="w-full bg-gradient-to-t from-green-500 to-green-400 rounded-t-lg transition-all duration-500 hover:from-green-600 hover:to-green-500 cursor-pointer relative group"
+                                style={{ height: `${Math.max(heightPercentage, 2)}%` }}
+                              >
+                                {/* Tooltip on hover */}
+                                {amount > 0 && (
+                                  <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
+                                    {formatCurrency(amount, assignedProjects[0]?.project?.currency || 'USD')}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            
+                            {/* Month label */}
+                            <div className="text-xs font-medium text-center">
+                              <div>{monthName}</div>
+                              <div className="text-muted-foreground text-[10px]">'{year.slice(-2)}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    
+                    {/* Legend/Summary */}
+                    <div className="flex items-center justify-center gap-6 pt-4 border-t">
+                      <div className="flex items-center gap-2">
+                        <div className="h-3 w-3 rounded bg-gradient-to-t from-green-500 to-green-400"></div>
+                        <span className="text-sm text-muted-foreground">Monthly Earnings</span>
+                      </div>
+                      <div className="text-sm">
+                        <span className="text-muted-foreground">Total: </span>
+                        <span className="font-bold">
+                          {formatCurrency(
+                            Object.values(monthlyEarnings).reduce((sum, val) => sum + val, 0),
+                            assignedProjects[0]?.project?.currency || 'USD'
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
-        </TabsContent>
-        
-        <TabsContent value="invoices" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Your Invoices</CardTitle>
-              <CardDescription>
-                Invoices generated for your completed work
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : invoices.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  You don't have any invoices yet.
-                </div>
-              ) : (
+
+          {/* Project Completion Time Analysis */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Project Completion Time
+                </CardTitle>
+                <CardDescription>
+                  Average time to complete projects
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
                 <div className="space-y-4">
-                  {invoices.map((invoice) => (
-                    <Card key={invoice.id} className="overflow-hidden">
-                      <div className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h3 className="font-medium">Invoice #{invoice.invoice_number}</h3>
-                            <p className="text-sm text-muted-foreground">
-                              Created: {new Date(invoice.invoice_date).toLocaleDateString()}
-                            </p>
-                          </div>
-                          <Badge className={getInvoiceStatusColor(invoice.status)}>
-                            {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
-                          </Badge>
+                  {(() => {
+                    const completedWithDates = assignedProjects.filter(
+                      a => a.project?.status === 'completed' && a.project?.startDate && a.project?.endDate
+                    );
+                    
+                    if (completedWithDates.length === 0) {
+                      return (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <Clock className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                          <p>No completed projects with dates yet</p>
                         </div>
-                        
-                        <div className="mt-4 grid grid-cols-2 gap-4">
-                          <div>
-                            <p className="text-sm font-medium">Amount</p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatCurrency(invoice.amount, 'USD')}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium">Due Date</p>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(invoice.due_date).toLocaleDateString()}
-                            </p>
-                          </div>
+                      );
+                    }
+                    
+                    const avgDays = completedWithDates.reduce((sum, a) => {
+                      const start = new Date(a.project!.startDate);
+                      const end = new Date(a.project!.endDate);
+                      const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+                      return sum + days;
+                    }, 0) / completedWithDates.length;
+                    
+                    return (
+                      <>
+                        <div className="text-center py-4">
+                          <div className="text-4xl font-bold text-primary">{Math.round(avgDays)}</div>
+                          <p className="text-sm text-muted-foreground mt-1">Days average</p>
                         </div>
-                        
-                        {invoice.payment_date && (
-                          <div className="mt-2">
-                            <p className="text-sm font-medium">Payment Date</p>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(invoice.payment_date).toLocaleDateString()}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {invoice.notes && (
-                          <div className="mt-2">
-                            <p className="text-sm font-medium">Notes</p>
-                            <p className="text-sm text-muted-foreground">{invoice.notes}</p>
-                          </div>
-                        )}
-                        
-                        <div className="mt-4">
-                          <Button variant="outline" size="sm" className="w-full">
-                            <FileText className="h-4 w-4 mr-2" />
-                            View Invoice
-                          </Button>
+                        <div className="space-y-2 mt-4">
+                          {completedWithDates.slice(0, 5).map(assignment => {
+                            const start = new Date(assignment.project!.startDate);
+                            const end = new Date(assignment.project!.endDate);
+                            const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+                            
+                            return (
+                              <div key={assignment.id} className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground truncate flex-1 mr-2">
+                                  {assignment.project?.name}
+                                </span>
+                                <Badge variant="outline">{days} days</Badge>
+                              </div>
+                            );
+                          })}
                         </div>
-                      </div>
-                    </Card>
-                  ))}
+                      </>
+                    );
+                  })()}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5" />
+                  Tasks vs Earnings
+                </CardTitle>
+                <CardDescription>
+                  Task completion correlation with earnings
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {(() => {
+                    const projectsWithTasks = assignedProjects.filter(
+                      a => a.project?.tasks && a.project.tasks.length > 0
+                    );
+                    
+                    if (projectsWithTasks.length === 0) {
+                      return (
+                        <div className="text-center py-8 text-muted-foreground">
+                          <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                          <p>No projects with tasks yet</p>
+                        </div>
+                      );
+                    }
+                    
+                    const totalTasks = projectsWithTasks.reduce((sum, a) => sum + (a.project?.tasks?.length || 0), 0);
+                    const completedTasks = projectsWithTasks.reduce((sum, a) => 
+                      sum + (a.project?.tasks?.filter(t => t.status === 'done').length || 0), 0
+                    );
+                    const totalEarnings = projectsWithTasks.reduce((sum, a) => sum + (a.assigneeFee || 0), 0);
+                    const earningsPerTask = totalEarnings / totalTasks;
+                    
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="text-center p-4 bg-muted rounded-lg">
+                            <div className="text-2xl font-bold">{completedTasks}</div>
+                            <p className="text-xs text-muted-foreground mt-1">Tasks Completed</p>
+                          </div>
+                          <div className="text-center p-4 bg-muted rounded-lg">
+                            <div className="text-2xl font-bold">{totalTasks}</div>
+                            <p className="text-xs text-muted-foreground mt-1">Total Tasks</p>
+                          </div>
+                        </div>
+                        
+                        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium text-green-900">Earnings per Task</span>
+                            <span className="text-lg font-bold text-green-600">
+                              {formatCurrency(earningsPerTask, assignedProjects[0]?.project?.currency || 'USD')}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">Task Completion Rate</span>
+                            <span className="font-medium">{Math.round((completedTasks / totalTasks) * 100)}%</span>
+                          </div>
+                          <Progress value={(completedTasks / totalTasks) * 100} className="h-2" />
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 };

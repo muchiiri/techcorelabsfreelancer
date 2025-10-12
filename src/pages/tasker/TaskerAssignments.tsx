@@ -40,7 +40,12 @@ import {
   Filter,
   Eye,
   Building2,
-  User
+  User,
+  Grid3x3,
+  List,
+  Square,
+  CheckSquare,
+  CircleDot
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import type { ProjectAssignee } from '@/types';
@@ -55,6 +60,10 @@ const TaskerAssignments: React.FC = () => {
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [selectedAssignment, setSelectedAssignment] = useState<ProjectAssignee | null>(null);
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    // Default to grid for mobile (<640px)
+    return typeof window !== 'undefined' && window.innerWidth < 640 ? 'grid' : 'list';
+  });
 
   useEffect(() => {
     const loadAssignments = async () => {
@@ -99,6 +108,39 @@ const TaskerAssignments: React.FC = () => {
   const handleViewProject = (assignment: ProjectAssignee) => {
     setSelectedAssignment(assignment);
     setIsProjectDialogOpen(true);
+  };
+
+  const handleToggleTask = async (taskId: string, currentStatus: string) => {
+    // This would call an API to update task status
+    // For now, we'll update locally
+    if (!selectedAssignment?.project) return;
+    
+    const updatedTasks = selectedAssignment.project.tasks?.map(task => 
+      task.id === taskId 
+        ? { ...task, status: currentStatus === 'done' ? 'todo' as const : 'done' as const }
+        : task
+    );
+    
+    setSelectedAssignment({
+      ...selectedAssignment,
+      project: {
+        ...selectedAssignment.project,
+        tasks: updatedTasks || []
+      }
+    });
+    
+    // Update in assignments list
+    setAssignments(prev => prev.map(a => 
+      a.id === selectedAssignment.id 
+        ? {
+            ...a,
+            project: {
+              ...a.project!,
+              tasks: updatedTasks || []
+            }
+          }
+        : a
+    ));
   };
 
   // Filter assignments
@@ -251,13 +293,37 @@ const TaskerAssignments: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Assignments Table */}
+      {/* Assignments Table/Grid */}
       <Card>
         <CardHeader>
-          <CardTitle>Assignment Details</CardTitle>
-          <CardDescription>
-            Detailed view of all your project assignments
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Assignment Details</CardTitle>
+              <CardDescription>
+                Detailed view of all your project assignments
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('grid')}
+                className="gap-2"
+              >
+                <Grid3x3 className="h-4 w-4" />
+                Grid
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+                className="gap-2"
+              >
+                <List className="h-4 w-4" />
+                List
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -268,7 +334,89 @@ const TaskerAssignments: React.FC = () => {
             <div className="text-center py-8 text-muted-foreground">
               No assignments found matching your filters.
             </div>
+          ) : viewMode === 'grid' ? (
+            /* Grid View */
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredAssignments.map((assignment) => (
+                <Card key={assignment.id} className="hover:shadow-lg transition-shadow">
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      {/* Header */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg line-clamp-2">
+                            {assignment.project?.name || 'Loading...'}
+                          </h3>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {getClientName(assignment.project?.clientId || '')}
+                          </p>
+                        </div>
+                        <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
+                          {assignment.project?.status?.replace('-', ' ') || 'Not Started'}
+                        </Badge>
+                      </div>
+
+                      {/* Progress */}
+                      <div>
+                        <div className="flex items-center justify-between text-sm mb-2">
+                          <span className="text-muted-foreground">Progress</span>
+                          <span className="font-medium">{assignment.project?.progress || 0}%</span>
+                        </div>
+                        <Progress value={assignment.project?.progress || 0} className="h-2" />
+                      </div>
+
+                      {/* Fee & Payment */}
+                      <div className="grid grid-cols-2 gap-3 pt-3 border-t">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Your Fee</p>
+                          <p className="font-bold text-green-600 text-lg">
+                            {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Payment</p>
+                          <Badge 
+                            variant="outline" 
+                            className={assignment.isPaid ? 'bg-green-100 text-green-800 mt-1' : 'bg-yellow-100 text-yellow-800 mt-1'}
+                          >
+                            {assignment.isPaid ? 'Paid' : 'Pending'}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      {/* Dates */}
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <p className="text-muted-foreground">Start</p>
+                          <p className="font-medium">
+                            {assignment.project?.startDate ? new Date(assignment.project.startDate).toLocaleDateString() : '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-muted-foreground">End</p>
+                          <p className="font-medium">
+                            {assignment.project?.endDate ? new Date(assignment.project.endDate).toLocaleDateString() : '-'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewProject(assignment)}
+                        className="w-full gap-2 mt-2"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View Full Details
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           ) : (
+            /* List View - Table */
             <Table>
               <TableHeader>
                 <TableRow>
@@ -386,11 +534,11 @@ const TaskerAssignments: React.FC = () => {
                 </div>
               </div>
 
-              {/* Project Dates & Budget */}
+              {/* Project Timeline */}
               <div className="border-t pt-4">
                 <h4 className="font-semibold mb-3 flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  Timeline & Budget
+                  Project Timeline
                 </h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -408,19 +556,6 @@ const TaskerAssignments: React.FC = () => {
                         ? new Date(selectedAssignment.project.endDate).toLocaleDateString() 
                         : 'Not set'}
                     </p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Project Budget</Label>
-                    <p className="font-medium">
-                      {formatCurrency(
-                        selectedAssignment.project?.budget || 0, 
-                        selectedAssignment.project?.currency || 'USD'
-                      )}
-                    </p>
-                  </div>
-                  <div>
-                    <Label className="text-muted-foreground">Currency</Label>
-                    <p className="font-medium">{selectedAssignment.project?.currency || 'USD'}</p>
                   </div>
                 </div>
               </div>
@@ -469,6 +604,68 @@ const TaskerAssignments: React.FC = () => {
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* Project Tasks */}
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Project Tasks
+                  {selectedAssignment.project?.tasks && selectedAssignment.project.tasks.length > 0 && (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      ({selectedAssignment.project.tasks.filter(t => t.status === 'done').length}/{selectedAssignment.project.tasks.length} completed)
+                    </span>
+                  )}
+                </h4>
+                
+                {selectedAssignment.project?.tasks && selectedAssignment.project.tasks.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedAssignment.project.tasks.map((task) => (
+                      <div 
+                        key={task.id}
+                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+                      >
+                        <button
+                          onClick={() => handleToggleTask(task.id, task.status)}
+                          className="flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary rounded"
+                        >
+                          {task.status === 'done' ? (
+                            <CheckSquare className="h-5 w-5 text-green-600" />
+                          ) : (
+                            <Square className="h-5 w-5 text-muted-foreground" />
+                          )}
+                        </button>
+                        
+                        <div className="flex-1">
+                          <p className={`font-medium ${task.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>
+                            {task.title}
+                          </p>
+                          {task.priority && (
+                            <div className="flex items-center gap-1 mt-1">
+                              <CircleDot className={`h-3 w-3 ${
+                                task.priority === 'high' ? 'text-red-500' :
+                                task.priority === 'medium' ? 'text-yellow-500' :
+                                'text-blue-500'
+                              }`} />
+                              <span className="text-xs text-muted-foreground capitalize">
+                                {task.priority} priority
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        <Badge variant={task.status === 'done' ? 'default' : 'secondary'} className="flex-shrink-0">
+                          {task.status === 'done' ? 'Done' : 'To Do'}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-6 text-muted-foreground border rounded-lg bg-muted/30">
+                    <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>No tasks assigned yet</p>
+                  </div>
+                )}
               </div>
             </div>
           )}

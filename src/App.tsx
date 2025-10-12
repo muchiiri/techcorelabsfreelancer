@@ -35,6 +35,7 @@ import AdminLayout from "./layouts/AdminLayout";
 import FeedbackForm from "./components/feedback/FeedbackForm";
 import FeedbackManagement from "./components/admin/FeedbackManagement";
 import TaskerDashboard from "./pages/tasker/TaskerDashboard";
+import TaskerProjects from "./pages/tasker/TaskerProjects";
 import TaskerAssignments from "./pages/tasker/TaskerAssignments";
 import TaskerPayments from "./pages/tasker/TaskerPayments";
 import UserProfile from "./pages/UserProfileTemp";
@@ -76,6 +77,7 @@ const App = () => (
                 <Route path="/admin/feedback" element={<AdminLayout><FeedbackManagement /></AdminLayout>} />
                 <Route path="/admin/settings" element={<AdminLayout><Settings /></AdminLayout>} />
                 <Route path="/tasker/dashboard" element={<AdminLayout><TaskerDashboard /></AdminLayout>} />
+                <Route path="/tasker/projects" element={<AdminLayout><TaskerProjects /></AdminLayout>} />
                 <Route path="/tasker/assignments" element={<AdminLayout><TaskerAssignments /></AdminLayout>} />
                 <Route path="/tasker/payments" element={<AdminLayout><TaskerPayments /></AdminLayout>} />
                 <Route path="/profile" element={<AdminLayout><UserProfile /></AdminLayout>} />

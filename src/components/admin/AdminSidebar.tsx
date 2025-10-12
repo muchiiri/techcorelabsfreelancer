@@ -34,6 +34,7 @@ import {
   ExternalLink,
   Wallet,
   UserCog,
+  ClipboardList,
 } from 'lucide-react';
 
 const menuItems = [
@@ -124,9 +125,15 @@ const menuItems = [
     roles: ['tasker']
   },
   {
+    title: 'My Projects',
+    url: '/tasker/projects',
+    icon: FolderKanban,
+    roles: ['tasker']
+  },
+  {
     title: 'My Assignments',
     url: '/tasker/assignments',
-    icon: FolderKanban,
+    icon: ClipboardList,
     roles: ['tasker']
   },
   {
