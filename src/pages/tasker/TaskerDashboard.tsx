@@ -42,52 +42,31 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
       setLoading(true);
       
       try {
-        // Load assigned projects
+        // Load assigned projects - the service already returns project data
         const assigneeData = await projectAssigneeService.getByUserId(user.id);
         
-        // Fetch full project details for each assignment
-        const projectsWithDetails = await Promise.all(
-          assigneeData.map(async (assignee) => {
-            try {
-              const projectResponse = await fetch(`/api/projects/${assignee.project_id}`);
-              const projectData = await projectResponse.json();
-              
-              return {
-                ...assignee,
-                project: projectData
-              };
-            } catch (error) {
-              console.error(`Error fetching project ${assignee.project_id}:`, error);
-              return {
-                ...assignee,
-                project: { name: 'Unknown Project', status: 'unknown', progress: 0 }
-              };
-            }
-          })
-        );
-        
-        setAssignedProjects(projectsWithDetails);
+        setAssignedProjects(assigneeData);
         
         // Load invoices
-        const invoiceData = await assigneeInvoiceService.getByUserId(user.id);
-        setInvoices(invoiceData);
+        const invoiceData = await assigneeInvoiceService.getByAssigneeId(user.id);
+        setInvoices(invoiceData || []);
         
         // Calculate stats
-        const active = projectsWithDetails.filter(p => 
+        const active = assigneeData.filter(p => 
           p.project?.status !== 'completed' && p.project?.status !== 'cancelled'
         ).length;
         
-        const completed = projectsWithDetails.filter(p => 
+        const completed = assigneeData.filter(p => 
           p.project?.status === 'completed'
         ).length;
         
-        const earned = projectsWithDetails
-          .filter(p => p.is_paid)
-          .reduce((sum, p) => sum + p.assignee_fee, 0);
+        const earned = assigneeData
+          .filter(p => p.isPaid)
+          .reduce((sum, p) => sum + (p.assigneeFee || 0), 0);
         
-        const pending = projectsWithDetails
-          .filter(p => !p.is_paid)
-          .reduce((sum, p) => sum + p.assignee_fee, 0);
+        const pending = assigneeData
+          .filter(p => !p.isPaid)
+          .reduce((sum, p) => sum + (p.assigneeFee || 0), 0);
         
         setStats({
           activeProjects: active,
@@ -177,7 +156,7 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
           <CardContent>
             <div className="flex items-center">
               <DollarSign className="h-5 w-5 text-green-500 mr-2" />
-              <div className="text-2xl font-bold">{formatCurrency(stats.totalEarned, 'USD')}</div>
+              <div className="text-2xl font-bold">{formatCurrency(stats.totalEarned, assignedProjects[0]?.project?.currency || 'USD')}</div>
             </div>
           </CardContent>
         </Card>
@@ -189,7 +168,7 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
           <CardContent>
             <div className="flex items-center">
               <AlertCircle className="h-5 w-5 text-yellow-500 mr-2" />
-              <div className="text-2xl font-bold">{formatCurrency(stats.pendingPayments, 'USD')}</div>
+              <div className="text-2xl font-bold">{formatCurrency(stats.pendingPayments, assignedProjects[0]?.project?.currency || 'USD')}</div>
             </div>
           </CardContent>
         </Card>
@@ -226,15 +205,21 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
                       <div className="p-6">
                         <div className="flex items-start justify-between">
                           <div>
-                            <h3 className="font-medium">{assignment.project?.name || 'Unknown Project'}</h3>
+                            <h3 className="font-medium">{assignment.project?.name || 'Loading...'}</h3>
                             <p className="text-sm text-muted-foreground">
-                              Assigned: {new Date(assignment.created_at).toLocaleDateString()}
+                              Assigned: {new Date(assignment.createdAt).toLocaleDateString()}
                             </p>
                           </div>
-                          <Badge className={getStatusColor(assignment.project?.status || 'unknown')}>
-                            {assignment.project?.status?.replace('-', ' ') || 'Unknown'}
+                          <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
+                            {assignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
                           </Badge>
                         </div>
+                        
+                        {assignment.project?.description && (
+                          <div className="mt-2">
+                            <p className="text-sm text-muted-foreground">{assignment.project.description}</p>
+                          </div>
+                        )}
                         
                         <div className="mt-4">
                           <div className="flex items-center justify-between text-sm mb-2">
@@ -247,23 +232,40 @@ const TaskerDashboard: React.FC<TaskerDashboardProps> = ({ defaultTab = 'project
                         <div className="mt-4 grid grid-cols-2 gap-4">
                           <div>
                             <p className="text-sm font-medium">Your Fee</p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatCurrency(assignment.assignee_fee, assignment.project?.currency || 'USD')}
+                            <p className="text-lg font-bold text-green-600">
+                              {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
                             </p>
                           </div>
                           <div>
                             <p className="text-sm font-medium">Payment Status</p>
-                            <Badge variant="outline" className={assignment.is_paid ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
-                              {assignment.is_paid ? 'Paid' : 'Pending'}
+                            <Badge variant="outline" className={assignment.isPaid ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                              {assignment.isPaid ? 'Paid' : 'Pending'}
                             </Badge>
                           </div>
                         </div>
                         
-                        {assignment.payment_date && (
+                        {assignment.project?.startDate && (
+                          <div className="mt-4 grid grid-cols-2 gap-4">
+                            <div>
+                              <p className="text-sm font-medium">Start Date</p>
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(assignment.project.startDate).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium">End Date</p>
+                              <p className="text-sm text-muted-foreground">
+                                {assignment.project.endDate ? new Date(assignment.project.endDate).toLocaleDateString() : 'Not set'}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {assignment.paymentDate && (
                           <div className="mt-2">
                             <p className="text-sm font-medium">Payment Date</p>
                             <p className="text-sm text-muted-foreground">
-                              {new Date(assignment.payment_date).toLocaleDateString()}
+                              {new Date(assignment.paymentDate).toLocaleDateString()}
                             </p>
                           </div>
                         )}

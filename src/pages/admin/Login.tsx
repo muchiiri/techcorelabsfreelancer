@@ -24,13 +24,19 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      const success = await login(email, password);
-      if (success) {
+      const user = await login(email, password);
+      if (user) {
         toast({
           title: "Login successful",
           description: "Welcome to Techcore CRM",
         });
-        navigate('/admin/dashboard');
+        
+        // Redirect based on user role
+        if (user.roles?.includes('tasker')) {
+          navigate('/tasker/dashboard');
+        } else {
+          navigate('/admin/dashboard');
+        }
       } else {
         toast({
           title: "Login failed",

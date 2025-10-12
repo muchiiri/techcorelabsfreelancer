@@ -114,13 +114,25 @@ const menuItems = [
     title: 'Settings',
     url: '/admin/settings',
     icon: Settings,
-    roles: ['superadmin', 'admin', 'user', 'tasker']
+    roles: ['superadmin', 'admin', 'user']
   },
   // Tasker specific menu items
   {
-    title: 'My Projects',
+    title: 'My Dashboard',
     url: '/tasker/dashboard',
+    icon: LayoutDashboard,
+    roles: ['tasker']
+  },
+  {
+    title: 'My Assignments',
+    url: '/tasker/assignments',
     icon: FolderKanban,
+    roles: ['tasker']
+  },
+  {
+    title: 'My Payments',
+    url: '/tasker/payments',
+    icon: Wallet,
     roles: ['tasker']
   },
   {
