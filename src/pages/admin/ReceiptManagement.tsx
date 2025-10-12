@@ -55,12 +55,21 @@ const ReceiptManagement: React.FC = () => {
     return invoice ? invoice.invoiceId : 'Unknown Invoice';
   };
 
-  const handleDelete = (id: string) => {
-    deleteReceipt(id);
-    toast({
-      title: 'Receipt deleted',
-      description: 'The receipt has been successfully deleted.',
-    });
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteReceipt(id);
+      toast({
+        title: 'Receipt deleted',
+        description: 'The receipt has been successfully deleted.',
+      });
+    } catch (error) {
+      console.error('Failed to delete receipt:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete receipt. Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleExportPDF = (receiptId: string) => {

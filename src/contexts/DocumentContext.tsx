@@ -8,14 +8,14 @@ interface DocumentContextType {
   quotes: Quote[];
   addQuote: (quote: Omit<Quote, 'id' | 'quoteId' | 'createdAt' | 'updatedAt'>) => Promise<Quote>;
   updateQuote: (id: string, quote: Partial<Quote>) => Promise<void>;
-  deleteQuote: (id: string) => void;
+  deleteQuote: (id: string) => Promise<void>;
   getQuote: (id: string) => Quote | undefined;
 
   // Invoices
   invoices: Invoice[];
   addInvoice: (invoice: Omit<Invoice, 'id' | 'invoiceId' | 'createdAt' | 'updatedAt'>) => Promise<Invoice>;
   updateInvoice: (id: string, invoice: Partial<Invoice>) => Promise<void>;
-  deleteInvoice: (id: string) => void;
+  deleteInvoice: (id: string) => Promise<void>;
   getInvoice: (id: string) => Invoice | undefined;
   convertQuoteToInvoice: (quoteId: string) => Promise<string | null>;
 
@@ -23,7 +23,7 @@ interface DocumentContextType {
   receipts: Receipt[];
   addReceipt: (receipt: Omit<Receipt, 'id' | 'receiptId' | 'createdAt'>) => Promise<Receipt>;
   updateReceipt: (id: string, receipt: Partial<Receipt>) => void;
-  deleteReceipt: (id: string) => void;
+  deleteReceipt: (id: string) => Promise<void>;
   getReceipt: (id: string) => Receipt | undefined;
 
   // Utility functions
@@ -147,8 +147,17 @@ export const DocumentProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const deleteQuote = (id: string) => {
-    setQuotes(prev => prev.filter(quote => quote.id !== id));
+  const deleteQuote = async (id: string) => {
+    try {
+      // Delete from database
+      await quoteService.delete(id);
+      
+      // Update local state
+      setQuotes(prev => prev.filter(quote => quote.id !== id));
+    } catch (error) {
+      console.error('Failed to delete quote:', error);
+      throw error;
+    }
   };
 
   const getQuote = (id: string) => {
@@ -246,8 +255,17 @@ export const DocumentProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const deleteInvoice = (id: string) => {
-    setInvoices(prev => prev.filter(invoice => invoice.id !== id));
+  const deleteInvoice = async (id: string) => {
+    try {
+      // Delete from database
+      await invoiceService.delete(id);
+      
+      // Update local state
+      setInvoices(prev => prev.filter(invoice => invoice.id !== id));
+    } catch (error) {
+      console.error('Failed to delete invoice:', error);
+      throw error;
+    }
   };
 
   const getInvoice = (id: string) => {
@@ -344,8 +362,17 @@ export const DocumentProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ));
   };
 
-  const deleteReceipt = (id: string) => {
-    setReceipts(prev => prev.filter(receipt => receipt.id !== id));
+  const deleteReceipt = async (id: string) => {
+    try {
+      // Delete from database
+      await receiptService.delete(id);
+      
+      // Update local state
+      setReceipts(prev => prev.filter(receipt => receipt.id !== id));
+    } catch (error) {
+      console.error('Failed to delete receipt:', error);
+      throw error;
+    }
   };
 
   const getReceipt = (id: string) => {

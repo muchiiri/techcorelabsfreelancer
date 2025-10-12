@@ -58,12 +58,21 @@ const InvoiceManagement: React.FC = () => {
     return new Date(dueDate) < new Date();
   };
 
-  const handleDelete = (id: string) => {
-    deleteInvoice(id);
-    toast({
-      title: 'Invoice deleted',
-      description: 'The invoice has been successfully deleted.',
-    });
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteInvoice(id);
+      toast({
+        title: 'Invoice deleted',
+        description: 'The invoice has been successfully deleted.',
+      });
+    } catch (error) {
+      console.error('Failed to delete invoice:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete invoice. Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleEdit = (id: string) => {

@@ -52,12 +52,21 @@ const QuoteManagement: React.FC = () => {
     return client ? client.name : 'Unknown Client';
   };
 
-  const handleDelete = (id: string) => {
-    deleteQuote(id);
-    toast({
-      title: 'Quote deleted',
-      description: 'The quote has been successfully deleted.',
-    });
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteQuote(id);
+      toast({
+        title: 'Quote deleted',
+        description: 'The quote has been successfully deleted.',
+      });
+    } catch (error) {
+      console.error('Failed to delete quote:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete quote. Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleEdit = (id: string) => {
