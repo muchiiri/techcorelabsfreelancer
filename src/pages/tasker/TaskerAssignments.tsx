@@ -15,6 +15,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -30,7 +37,10 @@ import {
   CheckCircle2,
   Clock,
   Search,
-  Filter
+  Filter,
+  Eye,
+  Building2,
+  User
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import type { ProjectAssignee } from '@/types';
@@ -43,6 +53,8 @@ const TaskerAssignments: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [selectedAssignment, setSelectedAssignment] = useState<ProjectAssignee | null>(null);
+  const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
 
   useEffect(() => {
     const loadAssignments = async () => {
@@ -82,6 +94,11 @@ const TaskerAssignments: React.FC = () => {
   const getClientName = (clientId: string) => {
     const client = clients.find(c => c.id === clientId);
     return client ? client.name : 'Unknown Client';
+  };
+
+  const handleViewProject = (assignment: ProjectAssignee) => {
+    setSelectedAssignment(assignment);
+    setIsProjectDialogOpen(true);
   };
 
   // Filter assignments
@@ -263,6 +280,7 @@ const TaskerAssignments: React.FC = () => {
                   <TableHead>Payment</TableHead>
                   <TableHead>Start Date</TableHead>
                   <TableHead>End Date</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -299,6 +317,17 @@ const TaskerAssignments: React.FC = () => {
                     <TableCell className="text-sm text-muted-foreground">
                       {assignment.project?.endDate ? new Date(assignment.project.endDate).toLocaleDateString() : '-'}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewProject(assignment)}
+                        className="gap-1"
+                      >
+                        <Eye className="h-3 w-3" />
+                        View
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -306,6 +335,145 @@ const TaskerAssignments: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Project Details Dialog */}
+      <Dialog open={isProjectDialogOpen} onOpenChange={setIsProjectDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">Project Details</DialogTitle>
+            <DialogDescription>
+              Complete information about the project and your assignment
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedAssignment && (
+            <div className="space-y-6">
+              {/* Project Info */}
+              <div className="space-y-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-xl font-semibold">{selectedAssignment.project?.name}</h3>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {selectedAssignment.project?.description || 'No description provided'}
+                    </p>
+                  </div>
+                  <Badge className={getStatusColor(selectedAssignment.project?.status || 'not-started')}>
+                    {selectedAssignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
+                  </Badge>
+                </div>
+
+                {/* Progress */}
+                <div>
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <span className="font-medium">Project Progress</span>
+                    <span className="font-bold">{selectedAssignment.project?.progress || 0}%</span>
+                  </div>
+                  <Progress value={selectedAssignment.project?.progress || 0} className="h-3" />
+                </div>
+              </div>
+
+              {/* Client Information */}
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <Building2 className="h-4 w-4" />
+                  Client Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground">Client Name</Label>
+                    <p className="font-medium">{getClientName(selectedAssignment.project?.clientId || '')}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Project Dates & Budget */}
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Timeline & Budget
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground">Start Date</Label>
+                    <p className="font-medium">
+                      {selectedAssignment.project?.startDate 
+                        ? new Date(selectedAssignment.project.startDate).toLocaleDateString() 
+                        : 'Not set'}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">End Date</Label>
+                    <p className="font-medium">
+                      {selectedAssignment.project?.endDate 
+                        ? new Date(selectedAssignment.project.endDate).toLocaleDateString() 
+                        : 'Not set'}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Project Budget</Label>
+                    <p className="font-medium">
+                      {formatCurrency(
+                        selectedAssignment.project?.budget || 0, 
+                        selectedAssignment.project?.currency || 'USD'
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Currency</Label>
+                    <p className="font-medium">{selectedAssignment.project?.currency || 'USD'}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Assignment Details */}
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  Your Assignment
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-muted-foreground">Your Fee</Label>
+                    <p className="text-lg font-bold text-green-600">
+                      {formatCurrency(selectedAssignment.assigneeFee, selectedAssignment.project?.currency || 'USD')}
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Payment Status</Label>
+                    <div className="mt-1">
+                      <Badge 
+                        variant="outline" 
+                        className={selectedAssignment.isPaid 
+                          ? 'bg-green-100 text-green-800 border-green-300' 
+                          : 'bg-yellow-100 text-yellow-800 border-yellow-300'
+                        }
+                      >
+                        {selectedAssignment.isPaid ? 'Paid' : 'Pending'}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-muted-foreground">Assignment Date</Label>
+                    <p className="font-medium">
+                      {selectedAssignment.createdAt 
+                        ? new Date(selectedAssignment.createdAt).toLocaleDateString() 
+                        : '-'}
+                    </p>
+                  </div>
+                  {selectedAssignment.paymentDate && (
+                    <div>
+                      <Label className="text-muted-foreground">Payment Date</Label>
+                      <p className="font-medium">
+                        {new Date(selectedAssignment.paymentDate).toLocaleDateString()}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

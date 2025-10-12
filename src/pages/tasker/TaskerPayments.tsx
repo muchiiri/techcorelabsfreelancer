@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCRM } from '@/contexts/CRMContext';
+import { useSettings } from '@/contexts/SettingsContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatCurrency } from '@/utils/currency';
+import { exportAssigneeStatementToPDF } from '@/utils/paymentStatementPDF';
+import { toast } from '@/hooks/use-toast';
 import { 
   DollarSign,
   CheckCircle2,
@@ -29,14 +32,17 @@ import {
   AlertCircle,
   Calendar,
   TrendingUp,
-  Filter
+  Filter,
+  Download,
+  FileText
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import type { ProjectAssignee } from '@/types';
 
 const TaskerPayments: React.FC = () => {
   const { user } = useAuth();
-  const { clients } = useCRM();
+  const { clients, projects } = useCRM();
+  const { companySettings, getLogoUrl } = useSettings();
   const [assignments, setAssignments] = useState<ProjectAssignee[]>([]);
   const [loading, setLoading] = useState(true);
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
@@ -102,11 +108,45 @@ const TaskerPayments: React.FC = () => {
 
   const primaryCurrency = assignments[0]?.project?.currency || 'USD';
 
+  const handleDownloadStatement = () => {
+    if (!user) return;
+    
+    try {
+      const logoUrl = getLogoUrl();
+      exportAssigneeStatementToPDF(
+        user,
+        assignments,
+        projects,
+        clients,
+        companySettings,
+        logoUrl || undefined
+      );
+      
+      toast({
+        title: 'Statement Generated',
+        description: 'Your payment statement has been downloaded successfully.',
+      });
+    } catch (error) {
+      console.error('Error generating statement:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to generate payment statement. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">My Payments</h1>
-        <p className="text-muted-foreground">Track your payment history and status</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">My Payments</h1>
+          <p className="text-muted-foreground">Track your payment history and status</p>
+        </div>
+        <Button onClick={handleDownloadStatement} className="gap-2">
+          <Download className="h-4 w-4" />
+          Download Statement
+        </Button>
       </div>
 
       {/* Stats Cards */}

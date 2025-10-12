@@ -48,7 +48,7 @@ const menuItems = [
     title: 'Dashboard',
     url: '/admin',
     icon: LayoutDashboard,
-    roles: ['superadmin', 'admin', 'user', 'tasker']
+    roles: ['superadmin', 'admin']
   },
   {
     title: 'User Management',
