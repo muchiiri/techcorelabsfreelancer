@@ -179,8 +179,7 @@ const TaskerAssignments: React.FC = () => {
     // Exclude completed projects from My Assignments view
     const isNotCompleted = assignment.project?.status !== 'completed';
     
-    const matchesSearch = assignment.project?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         getClientName(assignment.project?.clientId || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = assignment.project?.name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || assignment.project?.status === statusFilter;
     const matchesPayment = paymentFilter === 'all' || 
                           (paymentFilter === 'paid' && assignment.isPaid) ||
@@ -272,7 +271,7 @@ const TaskerAssignments: React.FC = () => {
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder="Search by project or client..."
+                  placeholder="Search by project..."
                   className="pl-10"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -386,9 +385,6 @@ const TaskerAssignments: React.FC = () => {
                           <h3 className="font-semibold text-lg line-clamp-2">
                             {assignment.project?.name || 'Loading...'}
                           </h3>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {getClientName(assignment.project?.clientId || '')}
-                          </p>
                         </div>
                         <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
                           {assignment.project?.status?.replace('-', ' ') || 'Not Started'}
@@ -460,7 +456,6 @@ const TaskerAssignments: React.FC = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Project</TableHead>
-                  <TableHead>Client</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Progress</TableHead>
                   <TableHead>Your Fee</TableHead>
@@ -480,9 +475,6 @@ const TaskerAssignments: React.FC = () => {
                         </span>
                         <span>{assignment.project?.name || 'Loading...'}</span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {getClientName(assignment.project?.clientId || '')}
                     </TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
@@ -566,20 +558,6 @@ const TaskerAssignments: React.FC = () => {
                     <span className="font-bold">{selectedAssignment.project?.progress || 0}%</span>
                   </div>
                   <Progress value={selectedAssignment.project?.progress || 0} className="h-3" />
-                </div>
-              </div>
-
-              {/* Client Information */}
-              <div className="border-t pt-4">
-                <h4 className="font-semibold mb-3 flex items-center gap-2">
-                  <Building2 className="h-4 w-4" />
-                  Client Information
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-muted-foreground">Client Name</Label>
-                    <p className="font-medium">{getClientName(selectedAssignment.project?.clientId || '')}</p>
-                  </div>
                 </div>
               </div>
 

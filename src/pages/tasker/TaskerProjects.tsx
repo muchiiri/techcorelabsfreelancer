@@ -307,8 +307,7 @@ const TaskerProjects = () => {
 
   // Filter assignments
   const filteredAssignments = assignments.filter(assignment => {
-    const matchesSearch = assignment.project?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         getClientName(assignment.project?.clientId || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = assignment.project?.name?.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
 
@@ -324,7 +323,7 @@ const TaskerProjects = () => {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
-            placeholder="Search projects or clients..."
+            placeholder="Search projects..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -383,10 +382,6 @@ const TaskerProjects = () => {
                     <CardTitle className="text-lg line-clamp-2">
                       {assignment.project?.name || 'Loading...'}
                     </CardTitle>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-                      <Building2 className="h-3 w-3" />
-                      <span>{getClientName(assignment.project?.clientId || '')}</span>
-                    </div>
                   </div>
                   <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
                     {assignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
@@ -463,7 +458,6 @@ const TaskerProjects = () => {
             <TableHeader>
               <TableRow>
                 <TableHead>Project</TableHead>
-                <TableHead>Client</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Progress</TableHead>
                 <TableHead>Your Fee</TableHead>
@@ -483,7 +477,6 @@ const TaskerProjects = () => {
                       <span>{assignment.project?.name || 'Loading...'}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{getClientName(assignment.project?.clientId || '')}</TableCell>
                   <TableCell>
                     <Badge className={getStatusColor(assignment.project?.status || 'not-started')}>
                       {assignment.project?.status?.replace('-', ' ') || 'Not Started'}
@@ -571,20 +564,6 @@ const TaskerProjects = () => {
                     <span className="font-bold">{selectedAssignment.project?.progress || 0}%</span>
                   </div>
                   <Progress value={selectedAssignment.project?.progress || 0} className="h-3" />
-                </div>
-              </div>
-
-              {/* Client Information */}
-              <div className="border-t pt-4">
-                <h4 className="font-semibold mb-3 flex items-center gap-2">
-                  <Building2 className="h-4 w-4" />
-                  Client Information
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Client Name</p>
-                    <p className="font-medium">{getClientName(selectedAssignment.project?.clientId || '')}</p>
-                  </div>
                 </div>
               </div>
 
