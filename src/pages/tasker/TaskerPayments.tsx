@@ -41,7 +41,9 @@ import {
   TrendingUp,
   Filter,
   Download,
-  FileText
+  FileText,
+  Grid3x3,
+  List
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import type { ProjectAssignee } from '@/types';
@@ -56,6 +58,10 @@ const TaskerPayments: React.FC = () => {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [isStatementDialogOpen, setIsStatementDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    // Default to grid for mobile (<640px)
+    return typeof window !== 'undefined' && window.innerWidth < 640 ? 'grid' : 'list';
+  });
 
   useEffect(() => {
     const loadPayments = async () => {
@@ -290,7 +296,7 @@ const TaskerPayments: React.FC = () => {
             </div>
           </div>
           
-          <div className="mt-4">
+          <div className="mt-4 flex items-center justify-between">
             <Button 
               variant="outline" 
               size="sm"
@@ -302,33 +308,117 @@ const TaskerPayments: React.FC = () => {
             >
               Reset Filters
             </Button>
+            <div className="flex gap-2">
+              <Button
+                variant={viewMode === 'grid' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('grid')}
+                className="gap-2"
+              >
+                <Grid3x3 className="h-4 w-4" />
+                Grid
+              </Button>
+              <Button
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setViewMode('list')}
+                className="gap-2"
+              >
+                <List className="h-4 w-4" />
+                List
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Payment History Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Payment History</CardTitle>
-          <CardDescription>
-            Complete history of your project payments
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
+      {/* Payment History */}
+      {loading ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex justify-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
-          ) : filteredPayments.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+          </CardContent>
+        </Card>
+      ) : filteredPayments.length === 0 ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="text-center text-muted-foreground">
               No payment records found matching your filters.
             </div>
-          ) : (
+          </CardContent>
+        </Card>
+      ) : viewMode === 'grid' ? (
+        /* Grid View */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredPayments.map((assignment) => (
+            <Card key={assignment.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded">
+                        {assignment.project?.projectCode || '#-----'}
+                      </span>
+                    </div>
+                    <CardTitle className="text-base line-clamp-2">
+                      {assignment.project?.name || 'Loading...'}
+                    </CardTitle>
+                  </div>
+                  <Badge 
+                    variant="outline" 
+                    className={assignment.isPaid ? 'bg-green-100 text-green-800 border-green-300' : 'bg-yellow-100 text-yellow-800 border-yellow-300'}
+                  >
+                    <div className="flex items-center gap-1">
+                      {assignment.isPaid ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : (
+                        <Clock className="h-3 w-3" />
+                      )}
+                      {assignment.isPaid ? 'Paid' : 'Pending'}
+                    </div>
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Fee Amount</span>
+                  <span className="font-semibold text-lg text-green-600">
+                    {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
+                  </span>
+                </div>
+                {assignment.paymentDate && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Payment Date</span>
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3 text-muted-foreground" />
+                      {new Date(assignment.paymentDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Assigned On</span>
+                  <span>{assignment.createdAt ? new Date(assignment.createdAt).toLocaleDateString() : '-'}</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        /* List View - Table */
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment History</CardTitle>
+            <CardDescription>
+              Complete history of your project payments
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Project</TableHead>
-                  <TableHead>Client</TableHead>
                   <TableHead>Fee Amount</TableHead>
                   <TableHead>Payment Status</TableHead>
                   <TableHead>Payment Date</TableHead>
@@ -345,9 +435,6 @@ const TaskerPayments: React.FC = () => {
                         </span>
                         <span>{assignment.project?.name || 'Loading...'}</span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {getClientName(assignment.project?.clientId || '')}
                     </TableCell>
                     <TableCell className="font-semibold">
                       {formatCurrency(assignment.assigneeFee, assignment.project?.currency || 'USD')}
@@ -384,9 +471,9 @@ const TaskerPayments: React.FC = () => {
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Payment Statement Dialog */}
       <Dialog open={isStatementDialogOpen} onOpenChange={setIsStatementDialogOpen}>
