@@ -144,6 +144,16 @@ const Login = () => {
               >
                 {isLoading ? 'Signing in...' : 'Sign In'}
               </Button>
+
+              <div className="mt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin/forgot-password')}
+                  className="text-sm text-primary hover:underline font-medium"
+                >
+                  Forgot your password?
+                </button>
+              </div>
             </form>
           </CardContent>
         </Card>

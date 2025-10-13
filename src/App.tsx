@@ -13,6 +13,8 @@ import { KYCProvider } from "@/contexts/KYCContext";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/admin/Login";
+import ForgotPassword from "./pages/admin/ForgotPassword";
+import ResetPassword from "./pages/admin/ResetPassword";
 import Dashboard from "./pages/admin/Dashboard";
 import DashboardTest from "./pages/admin/DashboardTest";
 import DashboardSimple from "./pages/admin/DashboardSimple";
@@ -58,6 +60,8 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/admin/login" element={<Login />} />
+                <Route path="/admin/forgot-password" element={<ForgotPassword />} />
+                <Route path="/admin/reset-password" element={<ResetPassword />} />
                 <Route path="/admin/dashboard" element={<AdminLayout><Dashboard /></AdminLayout>} />
                 <Route path="/admin/dashboard-test" element={<AdminLayout><DashboardTest /></AdminLayout>} />
                 <Route path="/admin/dashboard-simple" element={<AdminLayout><DashboardSimple /></AdminLayout>} />
