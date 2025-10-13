@@ -378,6 +378,11 @@ const TaskerAssignments: React.FC = () => {
                       {/* Header */}
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded">
+                              {assignment.project?.projectCode || '#-----'}
+                            </span>
+                          </div>
                           <h3 className="font-semibold text-lg line-clamp-2">
                             {assignment.project?.name || 'Loading...'}
                           </h3>
@@ -469,7 +474,12 @@ const TaskerAssignments: React.FC = () => {
                 {filteredAssignments.map((assignment) => (
                   <TableRow key={assignment.id}>
                     <TableCell className="font-medium">
-                      {assignment.project?.name || 'Loading...'}
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {assignment.project?.projectCode || '#-----'}
+                        </span>
+                        <span>{assignment.project?.name || 'Loading...'}</span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       {getClientName(assignment.project?.clientId || '')}
@@ -533,15 +543,20 @@ const TaskerAssignments: React.FC = () => {
               {/* Project Info */}
               <div className="space-y-4">
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-sm font-mono font-bold text-primary bg-primary/10 px-3 py-1.5 rounded">
+                        {selectedAssignment.project?.projectCode || '#-----'}
+                      </span>
+                      <Badge className={getStatusColor(selectedAssignment.project?.status || 'not-started')}>
+                        {selectedAssignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
+                      </Badge>
+                    </div>
                     <h3 className="text-xl font-semibold">{selectedAssignment.project?.name}</h3>
                     <p className="text-sm text-muted-foreground mt-1">
                       {selectedAssignment.project?.description || 'No description provided'}
                     </p>
                   </div>
-                  <Badge className={getStatusColor(selectedAssignment.project?.status || 'not-started')}>
-                    {selectedAssignment.project?.status?.replace('-', ' ').toUpperCase() || 'NOT STARTED'}
-                  </Badge>
                 </div>
 
                 {/* Progress */}

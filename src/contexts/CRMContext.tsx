@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { clientService, projectService, taskService, quoteService, invoiceService, receiptService } from '@/services/database';
 import type { Client, Project, Task, TaskStatus, ClientLabel, ClientStatus, ProjectStatus, Currency } from '@/types';
+import { generateUniqueProjectCode } from '@/utils/projectCode';
 
 // Mapping functions between database and frontend types
 const mapDbProjectStatusToFrontend = (dbStatus: string): ProjectStatus => {
@@ -65,6 +66,7 @@ const mapClientFromDb = (dbClient: any): Client => {
 const mapProjectFromDb = (dbProject: any): Project => {
   return {
     id: dbProject.id,
+    projectCode: dbProject.project_code || '#A0000',
     name: dbProject.name,
     description: dbProject.description || '',
     clientId: dbProject.client_id,
@@ -75,6 +77,11 @@ const mapProjectFromDb = (dbProject: any): Project => {
     currency: (dbProject.currency || 'USD') as Currency,
     progress: dbProject.progress || 0,
     tasks: [], // Tasks are handled separately in the frontend
+    assignees: [],
+    totalAssigneeFees: 0,
+    profit: 0,
+    clientPaymentStatus: 'unpaid',
+    assigneePaymentStatus: 'unpaid',
     createdAt: dbProject.created_at,
     updatedAt: dbProject.updated_at
   };
@@ -326,8 +333,12 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return Math.round((completedTasks / project.tasks.length) * 100);
   };
 
-  const addProject = async (projectData: Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'progress' | 'tasks'>) => {
+  const addProject = async (projectData: Omit<Project, 'id' | 'projectCode' | 'createdAt' | 'updatedAt' | 'progress' | 'tasks'>) => {
     try {
+      // Generate unique project code
+      const existingCodes = projects.map(p => p.projectCode);
+      const projectCode = generateUniqueProjectCode(existingCodes);
+      
       // Create project in database
       const dbProject = await projectService.create({
         name: projectData.name,
@@ -337,13 +348,15 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         start_date: projectData.startDate,
         end_date: projectData.endDate || null,
         budget: projectData.budget,
-        currency: projectData.currency
+        currency: projectData.currency,
+        project_code: projectCode
       });
       
       // Add to local state
       const newProject: Project = {
         ...projectData,
         id: dbProject.id,
+        projectCode: projectCode,
         progress: 0,
         tasks: [],
         createdAt: dbProject.created_at,

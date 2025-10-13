@@ -411,9 +411,14 @@ const TaskerDashboard: React.FC = () => {
                             
                             return (
                               <div key={assignment.id} className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground truncate flex-1 mr-2">
-                                  {assignment.project?.name}
-                                </span>
+                                <div className="flex flex-col gap-1 flex-1 mr-2 truncate">
+                                  <span className="text-xs font-mono font-bold text-primary">
+                                    {assignment.project?.projectCode || '#-----'}
+                                  </span>
+                                  <span className="text-muted-foreground truncate">
+                                    {assignment.project?.name}
+                                  </span>
+                                </div>
                                 <Badge variant="outline">{days} days</Badge>
                               </div>
                             );

@@ -2,6 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { 
   Table,
   TableBody,
@@ -31,6 +39,10 @@ import {
   CheckCircle2,
   LayoutGrid,
   List,
+  Edit,
+  Trash2,
+  Save,
+  X,
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
 import { formatCurrency } from '@/utils/currency';
@@ -46,6 +58,8 @@ const Assignments = () => {
   const [loading, setLoading] = useState(false);
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [editingAssignment, setEditingAssignment] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ userId: '', assigneeFee: 0 });
   
   // Set default view mode based on screen size (grid for mobile)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
@@ -108,6 +122,69 @@ const Assignments = () => {
   useEffect(() => {
     loadAssignments();
   }, []);
+  
+  // Handle edit assignment
+  const handleEditAssignment = (assignment: ProjectAssignee) => {
+    setEditingAssignment(assignment.id);
+    setEditForm({
+      userId: assignment.userId,
+      assigneeFee: assignment.assigneeFee || 0,
+    });
+  };
+  
+  // Handle save assignment
+  const handleSaveAssignment = async (assignmentId: string) => {
+    try {
+      await projectAssigneeService.update(assignmentId, {
+        user_id: editForm.userId,
+        assignee_fee: editForm.assigneeFee,
+      });
+      
+      toast({
+        title: "Success",
+        description: "Assignment updated successfully",
+      });
+      
+      setEditingAssignment(null);
+      await loadAssignments();
+    } catch (error) {
+      console.error('Error updating assignment:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update assignment",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Handle cancel edit
+  const handleCancelEdit = () => {
+    setEditingAssignment(null);
+    setEditForm({ userId: '', assigneeFee: 0 });
+  };
+  
+  // Handle delete assignment
+  const handleDeleteAssignment = async (assignmentId: string, projectName: string, userName: string) => {
+    if (window.confirm(`Remove ${userName} from ${projectName}? This action cannot be undone.`)) {
+      try {
+        await projectAssigneeService.delete(assignmentId);
+        
+        toast({
+          title: "Success",
+          description: "Assignment removed successfully",
+        });
+        
+        await loadAssignments();
+      } catch (error) {
+        console.error('Error deleting assignment:', error);
+        toast({
+          title: "Error",
+          description: "Failed to remove assignment",
+          variant: "destructive",
+        });
+      }
+    }
+  };
   
   // Filter to show only ongoing projects (not completed)
   const ongoingAssignments = assignments.filter(assignee => {
@@ -199,6 +276,11 @@ const Assignments = () => {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded">
+                          {projectInfo?.projectCode || '#-----'}
+                        </span>
+                      </div>
                       <CardTitle className="text-lg flex items-center gap-2">
                         <FileText className="h-5 w-5 text-primary" />
                         {projectName}
@@ -208,39 +290,108 @@ const Assignments = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Users className="h-4 w-4 text-muted-foreground" />
-                      <span>{userName}</span>
+                  {editingAssignment === assignee.id ? (
+                    <div className="space-y-3 border rounded-lg p-3 bg-muted/50">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Reassign To</Label>
+                        <Select
+                          value={editForm.userId}
+                          onValueChange={(value) => setEditForm({ ...editForm, userId: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select tasker" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {users.filter(u => u.roles?.includes('tasker')).map((u) => (
+                              <SelectItem key={u.id} value={u.id}>
+                                {u.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium">Assignee Fee</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={editForm.assigneeFee}
+                          onChange={(e) => setEditForm({ ...editForm, assigneeFee: parseFloat(e.target.value) || 0 })}
+                          placeholder="0.00"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          size="sm" 
+                          onClick={() => handleSaveAssignment(assignee.id)}
+                          className="flex-1"
+                        >
+                          <Save className="h-4 w-4 mr-1" />
+                          Save
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={handleCancelEdit}
+                          className="flex-1"
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span>{dueDate ? formatDate(dueDate) : 'No due date'}</span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">
-                      {projectStatus.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Badge>
-                    <Badge className={statusClassName}>
-                      {assignmentStatus}
-                    </Badge>
-                  </div>
+                  ) : (
+                    <>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <span>{userName}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <DollarSign className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-semibold text-green-600">
+                            {formatCurrency(assignee.assigneeFee || 0, projectInfo?.currency || 'USD')}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span>{dueDate ? formatDate(dueDate) : 'No due date'}</span>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant="secondary">
+                          {projectStatus.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </Badge>
+                        <Badge className={statusClassName}>
+                          {assignmentStatus}
+                        </Badge>
+                      </div>
+                    </>
+                  )}
                 </CardContent>
-                <CardFooter>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="w-full"
-                    onClick={() => {
-                      setSelectedProject(projectInfo || null);
-                      setIsProjectDialogOpen(true);
-                    }}
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    View Project
-                  </Button>
+                <CardFooter className="flex gap-2">
+                  {editingAssignment !== assignee.id && (
+                    <>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleEditAssignment(assignee)}
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDeleteAssignment(assignee.id, projectName, userName)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
                 </CardFooter>
               </Card>
             );
@@ -258,12 +409,12 @@ const Assignments = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Project Name</TableHead>
-                  <TableHead>Client Name</TableHead>
-                  <TableHead>Assignee Name</TableHead>
+                  <TableHead>Project</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Assignee</TableHead>
+                  <TableHead>Fee</TableHead>
                   <TableHead>Due Date</TableHead>
-                  <TableHead>Project Status</TableHead>
-                  <TableHead>Assignment Status</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -308,9 +459,52 @@ const Assignments = () => {
                   
                   return (
                     <TableRow key={assignee.id}>
-                      <TableCell className="font-medium">{projectName}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-mono font-bold text-primary">
+                            {projectInfo?.projectCode || '#-----'}
+                          </span>
+                          <span>{projectName}</span>
+                        </div>
+                      </TableCell>
                       <TableCell>{clientName}</TableCell>
-                      <TableCell>{userName}</TableCell>
+                      <TableCell>
+                        {editingAssignment === assignee.id ? (
+                          <Select
+                            value={editForm.userId}
+                            onValueChange={(value) => setEditForm({ ...editForm, userId: value })}
+                          >
+                            <SelectTrigger className="w-[180px]">
+                              <SelectValue placeholder="Select tasker" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {users.filter(u => u.roles?.includes('tasker')).map((u) => (
+                                <SelectItem key={u.id} value={u.id}>
+                                  {u.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          userName
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {editingAssignment === assignee.id ? (
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={editForm.assigneeFee}
+                            onChange={(e) => setEditForm({ ...editForm, assigneeFee: parseFloat(e.target.value) || 0 })}
+                            className="w-[120px]"
+                          />
+                        ) : (
+                          <span className="font-semibold text-green-600">
+                            {formatCurrency(assignee.assigneeFee || 0, projectInfo?.currency || 'USD')}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         {dueDate ? formatDate(dueDate) : 'No due date'}
                       </TableCell>
@@ -319,26 +513,47 @@ const Assignments = () => {
                           {projectStatus.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant={statusColor}
-                          className={statusClassName}
-                        >
-                          {assignmentStatus}
-                        </Badge>
-                      </TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => {
-                            setSelectedProject(projectInfo || null);
-                            setIsProjectDialogOpen(true);
-                          }}
-                        >
-                          <FileText className="h-4 w-4 mr-1" />
-                          View Project
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          {editingAssignment === assignee.id ? (
+                            <>
+                              <Button 
+                                variant="default" 
+                                size="sm"
+                                onClick={() => handleSaveAssignment(assignee.id)}
+                              >
+                                <Save className="h-4 w-4 mr-1" />
+                                Save
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={handleCancelEdit}
+                              >
+                                <X className="h-4 w-4 mr-1" />
+                                Cancel
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleEditAssignment(assignee)}
+                              >
+                                <Edit className="h-4 w-4 mr-1" />
+                                Edit
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleDeleteAssignment(assignee.id, projectName, userName)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -363,15 +578,20 @@ const Assignments = () => {
             <div className="space-y-6">
               {/* Project Header */}
               <div className="flex items-start justify-between">
-                <div className="space-y-1">
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm font-mono font-bold text-primary bg-primary/10 px-3 py-1.5 rounded">
+                      {selectedProject.projectCode || '#-----'}
+                    </span>
+                    <Badge variant="secondary">
+                      {selectedProject.status?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Not Started'}
+                    </Badge>
+                  </div>
                   <h3 className="text-2xl font-bold">{selectedProject.name}</h3>
                   <p className="text-sm text-muted-foreground">
                     {selectedProject.description || 'No description provided'}
                   </p>
                 </div>
-                <Badge variant="secondary" className="ml-4">
-                  {selectedProject.status?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Not Started'}
-                </Badge>
               </div>
 
               {/* Client Information */}

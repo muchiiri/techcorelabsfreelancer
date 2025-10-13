@@ -711,6 +711,11 @@ const ProjectManagement = () => {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded">
+                          {project.projectCode || '#-----'}
+                        </span>
+                      </div>
                       <CardTitle className="text-lg">{project.name}</CardTitle>
                       <CardDescription className="flex items-center gap-2 mt-1">
                         <Building2 className="h-4 w-4" />
@@ -860,7 +865,14 @@ const ProjectManagement = () => {
                   const progress = calculateProjectProgress(project.id);
                   return (
                     <TableRow key={project.id}>
-                      <TableCell className="font-medium">{project.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-mono font-bold text-primary">
+                            {project.projectCode || '#-----'}
+                          </span>
+                          <span>{project.name}</span>
+                        </div>
+                      </TableCell>
                       <TableCell>{client?.name || '-'}</TableCell>
                       <TableCell>
                         <Badge className={getStatusColor(project.status)}>

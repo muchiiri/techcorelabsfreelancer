@@ -339,7 +339,12 @@ const TaskerPayments: React.FC = () => {
                 {filteredPayments.map((assignment) => (
                   <TableRow key={assignment.id}>
                     <TableCell className="font-medium">
-                      {assignment.project?.name || 'Loading...'}
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {assignment.project?.projectCode || '#-----'}
+                        </span>
+                        <span>{assignment.project?.name || 'Loading...'}</span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       {getClientName(assignment.project?.clientId || '')}
@@ -494,7 +499,12 @@ const TaskerPayments: React.FC = () => {
                       {assignments.filter(a => a.isPaid).map((assignment) => (
                         <TableRow key={assignment.id}>
                           <TableCell className="font-medium">
-                            {assignment.project?.name || 'N/A'}
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-mono font-bold text-primary">
+                                {assignment.project?.projectCode || '#-----'}
+                              </span>
+                              <span>{assignment.project?.name || 'N/A'}</span>
+                            </div>
                           </TableCell>
                           <TableCell>
                             {getClientName(assignment.project?.clientId || '')}
@@ -536,7 +546,12 @@ const TaskerPayments: React.FC = () => {
                       {assignments.filter(a => !a.isPaid).map((assignment) => (
                         <TableRow key={assignment.id}>
                           <TableCell className="font-medium">
-                            {assignment.project?.name || 'N/A'}
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-mono font-bold text-primary">
+                                {assignment.project?.projectCode || '#-----'}
+                              </span>
+                              <span>{assignment.project?.name || 'N/A'}</span>
+                            </div>
                           </TableCell>
                           <TableCell>
                             {getClientName(assignment.project?.clientId || '')}

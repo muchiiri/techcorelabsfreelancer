@@ -44,6 +44,7 @@ export interface Task {
 
 export interface Project {
   id: string;
+  projectCode: string; // Unique 6-character code like #A9904
   name: string;
   description: string;
   clientId: string;
