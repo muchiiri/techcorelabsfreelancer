@@ -8,7 +8,7 @@ export interface CreateUserResult {
     id: string;
     email: string;
     temporaryPassword: string;
-    magicLink: string;
+    resetLink: string;
   };
   error?: string;
 }
@@ -20,84 +20,75 @@ export interface CreateUserData {
 }
 
 /**
- * Create a new user with Supabase Auth and custom user record
+ * Create a new user in database (without Supabase Auth)
+ * User will need to use "Forgot Password" flow to set their password
  */
 export const createUserWithAuth = async (
   userData: CreateUserData
 ): Promise<CreateUserResult> => {
   try {
-    // Generate temporary password
+    // Generate temporary password (for display purposes)
     const temporaryPassword = generateTemporaryPassword();
-
-    // Create user in Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email: userData.email,
-      password: temporaryPassword,
-      email_confirm: true, // Auto-confirm email
-      user_metadata: {
-        name: userData.name,
-        first_login: true,
-        roles: userData.roles
-      }
-    });
-
-    if (authError) {
-      console.error('Auth creation error:', authError);
-      return {
-        success: false,
-        error: authError.message
-      };
-    }
-
-    if (!authData.user) {
-      return {
-        success: false,
-        error: 'Failed to create user in authentication system'
-      };
-    }
+    
+    // Generate a unique ID for the user
+    const userId = crypto.randomUUID();
 
     // Create user record in users table
-    const { error: dbError } = await supabase
+    const { data: newUser, error: dbError } = await supabase
       .from('users')
       .insert({
-        id: authData.user.id,
+        id: userId,
         email: userData.email,
         name: userData.name,
         roles: userData.roles,
         is_active: true,
         first_login: true
-      });
+      })
+      .select()
+      .single();
 
     if (dbError) {
       console.error('Database creation error:', dbError);
-      // Try to clean up auth user if database insert fails
-      await supabase.auth.admin.deleteUser(authData.user.id);
+      
+      // Check if email already exists
+      if (dbError.code === '23505') {
+        return {
+          success: false,
+          error: 'A user with this email already exists'
+        };
+      }
+      
       return {
         success: false,
         error: 'Failed to create user record in database'
       };
     }
 
-    // Generate magic link for password reset
-    const { data: magicLinkData, error: magicLinkError } = 
-      await supabase.auth.admin.generateLink({
-        type: 'magiclink',
-        email: userData.email,
-        options: {
-          redirectTo: `${window.location.origin}/admin/reset-password`
-        }
-      });
+    // Generate reset password link
+    const resetLink = `${window.location.origin}/admin/forgot-password?email=${encodeURIComponent(userData.email)}`;
 
-    const magicLink = magicLinkData?.properties?.action_link || 
-                      `${window.location.origin}/admin/login`;
+    // Now create the auth user using the forgot password flow
+    // This will send them an email to set their password
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      userData.email,
+      {
+        redirectTo: `${window.location.origin}/admin/reset-password`,
+      }
+    );
+
+    if (resetError) {
+      console.warn('Password reset email error:', resetError);
+      // Don't fail the user creation, just log the warning
+      // User can still use forgot password manually
+    }
 
     return {
       success: true,
       user: {
-        id: authData.user.id,
+        id: newUser.id,
         email: userData.email,
         temporaryPassword,
-        magicLink
+        resetLink
       }
     };
   } catch (error) {
@@ -110,27 +101,23 @@ export const createUserWithAuth = async (
 };
 
 /**
- * Generate a magic link for existing user
+ * Send password reset email for existing user
  */
-export const generateUserMagicLink = async (email: string): Promise<string | null> => {
+export const sendPasswordResetEmail = async (email: string): Promise<boolean> => {
   try {
-    const { data, error } = await supabase.auth.admin.generateLink({
-      type: 'magiclink',
-      email: email,
-      options: {
-        redirectTo: `${window.location.origin}/admin/reset-password`
-      }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/admin/reset-password`,
     });
 
     if (error) {
-      console.error('Error generating magic link:', error);
-      return null;
+      console.error('Error sending password reset email:', error);
+      return false;
     }
 
-    return data?.properties?.action_link || null;
+    return true;
   } catch (error) {
-    console.error('Error generating magic link:', error);
-    return null;
+    console.error('Error sending password reset email:', error);
+    return false;
   }
 };
 

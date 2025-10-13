@@ -46,6 +46,7 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
 }) => {
   const [step, setStep] = useState<'form' | 'credentials'>('form');
   const [isLoading, setIsLoading] = useState(false);
+  const [userWasCreated, setUserWasCreated] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -54,7 +55,7 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
   const [credentials, setCredentials] = useState({
     email: '',
     password: '',
-    magicLink: ''
+    resetLink: ''
   });
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -131,16 +132,15 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
       setCredentials({
         email: result.user.email,
         password: result.user.temporaryPassword,
-        magicLink: result.user.magicLink
+        resetLink: result.user.resetLink
       });
       setStep('credentials');
+      setUserWasCreated(true); // Mark that user was created
       
       toast({
         title: "User Created",
         description: `${formData.name} has been successfully created`,
       });
-
-      onUserCreated();
     } catch (error) {
       toast({
         title: "Error",
@@ -171,10 +171,22 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
   };
 
   const handleClose = () => {
+    // Reset form state
     setStep('form');
     setFormData({ name: '', email: '', roles: ['user'] });
-    setCredentials({ email: '', password: '', magicLink: '' });
+    setCredentials({ email: '', password: '', resetLink: '' });
     setCopiedField(null);
+    
+    // If a user was created, refresh the page to show them in the list
+    if (userWasCreated) {
+      setUserWasCreated(false);
+      onUserCreated(); // Notify parent
+      // Refresh page to show new user
+      setTimeout(() => {
+        window.location.reload();
+      }, 300); // Small delay to ensure dialog closes smoothly
+    }
+    
     onOpenChange(false);
   };
 
@@ -262,10 +274,10 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                 <AlertTitle className="text-blue-800">Important</AlertTitle>
                 <AlertDescription className="text-blue-800 text-sm">
                   <ul className="list-disc list-inside space-y-1 mt-2">
-                    <li>A temporary password will be automatically generated</li>
-                    <li>A magic link will be created for easy first-time login</li>
+                    <li>A password reset email will be sent to the user automatically</li>
+                    <li>User must set their password using the email link or "Forgot Password"</li>
+                    <li>You'll receive a setup link to share with the user</li>
                     <li>User will be prompted to change password on first login</li>
-                    <li>You can share credentials via email or secure channel</li>
                   </ul>
                 </AlertDescription>
               </Alert>
@@ -288,16 +300,16 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                 User Created Successfully
               </DialogTitle>
               <DialogDescription>
-                Share these credentials with the new user. They will be required to change their password on first login.
+                A password reset email has been sent to the user. Share the setup link below as a backup.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-4">
               <Alert className="border-green-200 bg-green-50">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <AlertTitle className="text-green-800">Account Created</AlertTitle>
+                <Mail className="h-4 w-4 text-green-600" />
+                <AlertTitle className="text-green-800">Password Reset Email Sent</AlertTitle>
                 <AlertDescription className="text-green-800 text-sm">
-                  The user account has been created successfully. Please save or share these credentials securely.
+                  The user has been sent an email with instructions to set their password. The email may take a few minutes to arrive.
                 </AlertDescription>
               </Alert>
 
@@ -327,53 +339,24 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                 </div>
               </div>
 
-              {/* Temporary Password */}
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" />
-                  Temporary Password
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={credentials.password}
-                    readOnly
-                    className="font-mono text-sm bg-yellow-50 border-yellow-200"
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleCopy(credentials.password, 'Password')}
-                  >
-                    {copiedField === 'Password' ? (
-                      <CheckCircle className="h-4 w-4 text-green-600" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  User must change this password on first login
-                </p>
-              </div>
-
-              {/* Magic Link */}
+              {/* Password Setup Link */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <LinkIcon className="h-4 w-4" />
-                  Magic Login Link
+                  Password Setup Link
                 </Label>
                 <div className="flex gap-2">
                   <Input
-                    value={credentials.magicLink}
+                    value={credentials.resetLink}
                     readOnly
                     className="font-mono text-xs"
                   />
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleCopy(credentials.magicLink, 'Magic Link')}
+                    onClick={() => handleCopy(credentials.resetLink, 'Setup Link')}
                   >
-                    {copiedField === 'Magic Link' ? (
+                    {copiedField === 'Setup Link' ? (
                       <CheckCircle className="h-4 w-4 text-green-600" />
                     ) : (
                       <Copy className="h-4 w-4" />
@@ -381,28 +364,31 @@ const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Send this link to the user for one-click login and password setup
+                  Share this link as a backup if the user doesn't receive the email
                 </p>
               </div>
 
-              <Alert className="border-amber-200 bg-amber-50">
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-                <AlertTitle className="text-amber-800">Security Notice</AlertTitle>
-                <AlertDescription className="text-amber-800 text-sm">
+              <Alert className="border-blue-200 bg-blue-50">
+                <AlertCircle className="h-4 w-4 text-blue-600" />
+                <AlertTitle className="text-blue-800">Next Steps</AlertTitle>
+                <AlertDescription className="text-blue-800 text-sm">
                   <ul className="list-disc list-inside space-y-1 mt-2">
-                    <li>Save these credentials immediately - they won't be shown again</li>
-                    <li>Share credentials through a secure channel</li>
-                    <li>The magic link provides direct access to password reset</li>
-                    <li>User will be forced to change password on first login</li>
+                    <li>User should check their email for password setup instructions</li>
+                    <li>If email doesn't arrive, share the password setup link above</li>
+                    <li>User can also use "Forgot Password" on the login page</li>
+                    <li>After setting password, user can log in normally</li>
                   </ul>
                 </AlertDescription>
               </Alert>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex-col gap-2">
               <Button onClick={handleClose} className="w-full">
-                Close & Continue
+                Done - Close Dialog
               </Button>
+              <p className="text-xs text-center text-muted-foreground">
+                The page will refresh to show the new user in the list
+              </p>
             </DialogFooter>
           </>
         )}

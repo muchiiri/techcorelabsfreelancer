@@ -26,14 +26,34 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      // First, try to authenticate with Supabase
+      // Try to authenticate with Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-      if (authError || !authData.user) {
-        // Fallback to mock login for development
+      if (authError) {
+        // Check if user hasn't set up their password yet
+        if (authError.message.includes('Invalid login credentials')) {
+          // Check if user exists in database but hasn't set password
+          const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('email, first_login')
+            .eq('email', email)
+            .single();
+
+          if (!userError && userData && userData.first_login) {
+            toast({
+              title: "Password Not Set",
+              description: "Please check your email or use 'Forgot Password' to set your password",
+              variant: "destructive",
+            });
+            setIsLoading(false);
+            return;
+          }
+        }
+
+        // Try fallback to mock login for development
         const user = await login(email, password);
         if (user) {
           toast({
@@ -58,59 +78,59 @@ const Login = () => {
         return;
       }
 
-      // Check if this is first login
-      const firstLogin = authData.user.user_metadata?.first_login;
-      
-      // Fetch user data from database
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', authData.user.id)
-        .single();
+      // Successfully authenticated with Supabase
+      if (authData.user) {
+        // Fetch user data from database
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', authData.user.id)
+          .single();
 
-      if (userError || !userData) {
-        toast({
-          title: "Error",
-          description: "Unable to load user profile",
-          variant: "destructive",
-        });
-        setIsLoading(false);
-        return;
-      }
+        if (userError || !userData) {
+          toast({
+            title: "Error",
+            description: "Unable to load user profile",
+            variant: "destructive",
+          });
+          setIsLoading(false);
+          return;
+        }
 
-      // Create user object for context
-      const user = {
-        id: userData.id,
-        email: userData.email,
-        name: userData.name,
-        roles: userData.roles || ['user'],
-        isActive: userData.is_active,
-        createdAt: userData.created_at
-      };
+        // Create user object for context
+        const user = {
+          id: userData.id,
+          email: userData.email,
+          name: userData.name,
+          roles: userData.roles || ['user'],
+          isActive: userData.is_active,
+          createdAt: userData.created_at
+        };
 
-      // Store in localStorage for context
-      localStorage.setItem('crm_user', JSON.stringify(user));
+        // Store in localStorage for context
+        localStorage.setItem('crm_user', JSON.stringify(user));
 
-      if (firstLogin || userData.first_login) {
-        // First time login - redirect to profile security tab
-        toast({
-          title: "Welcome!",
-          description: "Please change your temporary password",
-          duration: 5000,
-        });
-        navigate('/profile?tab=security&firstLogin=true');
-      } else {
-        // Regular login
-        toast({
-          title: "Login successful",
-          description: "Welcome back to Techcore CRM",
-        });
-        
-        // Redirect based on user role
-        if (user.roles?.includes('tasker')) {
-          navigate('/tasker/dashboard');
+        // Check if first login
+        if (userData.first_login) {
+          toast({
+            title: "Welcome!",
+            description: "Please change your password for security",
+            duration: 5000,
+          });
+          navigate('/profile?tab=security&firstLogin=true');
         } else {
-          navigate('/admin/dashboard');
+          // Regular login
+          toast({
+            title: "Login successful",
+            description: "Welcome back to Techcore CRM",
+          });
+          
+          // Redirect based on user role
+          if (user.roles?.includes('tasker')) {
+            navigate('/tasker/dashboard');
+          } else {
+            navigate('/admin/dashboard');
+          }
         }
       }
     } catch (error) {

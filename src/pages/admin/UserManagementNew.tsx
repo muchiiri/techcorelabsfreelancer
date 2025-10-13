@@ -101,9 +101,8 @@ const UserManagementNew = () => {
   }
 
   const handleUserCreated = () => {
-    // Refresh users list - the AuthContext should automatically reload
-    // This is just to ensure UI updates
-    window.location.reload();
+    // Don't refresh immediately - let user copy credentials first
+    // User list will refresh when dialog is closed or page is manually refreshed
   };
 
   const handleDeleteUser = async (userId: string) => {
