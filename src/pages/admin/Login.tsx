@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from '@/hooks/use-toast';
-import { Eye, EyeOff, Building2, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Building2, ArrowLeft, AlertCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -24,11 +26,84 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      const user = await login(email, password);
-      if (user) {
+      // First, try to authenticate with Supabase
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (authError || !authData.user) {
+        // Fallback to mock login for development
+        const user = await login(email, password);
+        if (user) {
+          toast({
+            title: "Login successful",
+            description: "Welcome to Techcore CRM",
+          });
+          
+          // Redirect based on user role
+          if (user.roles?.includes('tasker')) {
+            navigate('/tasker/dashboard');
+          } else {
+            navigate('/admin/dashboard');
+          }
+        } else {
+          toast({
+            title: "Login failed",
+            description: "Invalid email or password",
+            variant: "destructive",
+          });
+        }
+        setIsLoading(false);
+        return;
+      }
+
+      // Check if this is first login
+      const firstLogin = authData.user.user_metadata?.first_login;
+      
+      // Fetch user data from database
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', authData.user.id)
+        .single();
+
+      if (userError || !userData) {
+        toast({
+          title: "Error",
+          description: "Unable to load user profile",
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Create user object for context
+      const user = {
+        id: userData.id,
+        email: userData.email,
+        name: userData.name,
+        roles: userData.roles || ['user'],
+        isActive: userData.is_active,
+        createdAt: userData.created_at
+      };
+
+      // Store in localStorage for context
+      localStorage.setItem('crm_user', JSON.stringify(user));
+
+      if (firstLogin || userData.first_login) {
+        // First time login - redirect to profile security tab
+        toast({
+          title: "Welcome!",
+          description: "Please change your temporary password",
+          duration: 5000,
+        });
+        navigate('/profile?tab=security&firstLogin=true');
+      } else {
+        // Regular login
         toast({
           title: "Login successful",
-          description: "Welcome to Techcore CRM",
+          description: "Welcome back to Techcore CRM",
         });
         
         // Redirect based on user role
@@ -37,14 +112,9 @@ const Login = () => {
         } else {
           navigate('/admin/dashboard');
         }
-      } else {
-        toast({
-          title: "Login failed",
-          description: "Invalid email or password",
-          variant: "destructive",
-        });
       }
     } catch (error) {
+      console.error('Login error:', error);
       toast({
         title: "Error",
         description: "An error occurred during login",

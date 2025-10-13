@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,8 +8,16 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from '@/hooks/use-toast';
 import { Eye, EyeOff, Lock, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { completeFirstLogin } from '@/services/userAuthService';
+import { useAuth } from '@/contexts/AuthContext';
 
-const ChangePassword: React.FC = () => {
+interface ChangePasswordProps {
+  isFirstLogin?: boolean;
+}
+
+const ChangePassword: React.FC<ChangePasswordProps> = ({ isFirstLogin = false }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -117,6 +126,11 @@ const ChangePassword: React.FC = () => {
           variant: "destructive",
         });
       } else {
+        // Mark first login as complete if this is first login
+        if (isFirstLogin && user?.id) {
+          await completeFirstLogin(user.id);
+        }
+
         toast({
           title: "Password Changed",
           description: "Your password has been updated successfully",
@@ -126,6 +140,17 @@ const ChangePassword: React.FC = () => {
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
+
+        // If it was first login, redirect to appropriate dashboard
+        if (isFirstLogin) {
+          setTimeout(() => {
+            if (user?.roles?.includes('tasker')) {
+              navigate('/tasker/dashboard');
+            } else {
+              navigate('/admin/dashboard');
+            }
+          }, 2000);
+        }
       }
     } catch (error) {
       toast({

@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import UserRoleForm from '@/components/admin/UserRoleForm';
+import CreateUserDialog from '@/components/admin/CreateUserDialog';
 import { 
   Plus, 
   Edit, 
@@ -59,15 +60,10 @@ import {
 } from '@/components/ui/select';
 
 const UserManagementNew = () => {
-  const { user, users, addUser, updateUser, deleteUser, toggleUserStatus } = useAuth();
+  const { user, users, updateUser, deleteUser, toggleUserStatus } = useAuth();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [newUser, setNewUser] = useState({
-    name: '',
-    email: '',
-    roles: ['user'] as UserRole[]
-  });
   // Set default view mode based on screen size (grid for mobile)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
     if (typeof window !== 'undefined') {
@@ -104,48 +100,10 @@ const UserManagementNew = () => {
     );
   }
 
-  const handleAddUser = async () => {
-    if (!newUser.name || !newUser.email) {
-      toast({
-        title: "Error",
-        description: "Please fill in all fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Check if email already exists
-    if (users.some(u => u.email === newUser.email)) {
-      toast({
-        title: "Error",
-        description: "A user with this email already exists",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      await addUser({
-        name: newUser.name,
-        email: newUser.email,
-        roles: newUser.roles,
-        isActive: true
-      });
-
-      toast({
-        title: "Success",
-        description: `User ${newUser.name} has been added`,
-      });
-
-      setNewUser({ name: '', email: '', roles: ['user'] });
-      setIsAddDialogOpen(false);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to create user. Please try again.",
-        variant: "destructive",
-      });
-    }
+  const handleUserCreated = () => {
+    // Refresh users list - the AuthContext should automatically reload
+    // This is just to ensure UI updates
+    window.location.reload();
   };
 
   const handleDeleteUser = async (userId: string) => {
@@ -256,65 +214,16 @@ const UserManagementNew = () => {
             )}
           </Button>
           
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add User
-              </Button>
-            </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New User</DialogTitle>
-              <DialogDescription>
-                Create a new user account with the specified role and permissions.
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <Input
-                  id="name"
-                  placeholder="Enter full name"
-                  value={newUser.name}
-                  onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter email address"
-                  value={newUser.email}
-                  onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="roles">Roles</Label>
-                <div className="border rounded-md p-4">
-                  <UserRoleForm 
-                    initialRoles={newUser.roles}
-                    onSave={async (roles) => {
-                      setNewUser({ ...newUser, roles });
-                      return Promise.resolve();
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-            
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={handleAddUser}>Add User</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <Button onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add User
+          </Button>
+          
+          <CreateUserDialog
+            open={isAddDialogOpen}
+            onOpenChange={setIsAddDialogOpen}
+            onUserCreated={handleUserCreated}
+          />
         </div>
       </div>
 

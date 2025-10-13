@@ -1,13 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 import ChangePassword from '@/components/profile/ChangePassword';
-import { User, Key, Shield } from 'lucide-react';
+import { User, Key, Shield, AlertCircle } from 'lucide-react';
 
 const UserProfile = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState('profile');
+  const isFirstLogin = searchParams.get('firstLogin') === 'true';
+
+  useEffect(() => {
+    // If it's first login, automatically switch to security tab
+    const tab = searchParams.get('tab');
+    if (tab === 'security' || isFirstLogin) {
+      setActiveTab('security');
+    }
+  }, [searchParams, isFirstLogin]);
 
   if (!user) {
     return (
@@ -53,8 +66,19 @@ const UserProfile = () => {
         </div>
       </div>
 
+      {/* First Login Alert */}
+      {isFirstLogin && (
+        <Alert className="border-amber-200 bg-amber-50">
+          <AlertCircle className="h-4 w-4 text-amber-600" />
+          <AlertTitle className="text-amber-800">Action Required: Change Your Password</AlertTitle>
+          <AlertDescription className="text-amber-800">
+            You're using a temporary password. For security reasons, please change it now before accessing the system.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Tabs */}
-      <Tabs defaultValue="profile" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList>
           <TabsTrigger value="profile">
             <User className="h-4 w-4 mr-2" />
@@ -117,7 +141,7 @@ const UserProfile = () => {
 
         {/* Security Tab */}
         <TabsContent value="security" className="space-y-4">
-          <ChangePassword />
+          <ChangePassword isFirstLogin={isFirstLogin} />
         </TabsContent>
       </Tabs>
     </div>
