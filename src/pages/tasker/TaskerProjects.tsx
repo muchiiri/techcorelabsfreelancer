@@ -54,6 +54,7 @@ import {
   X
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
+import { taskService } from '@/services/database';
 import type { ProjectAssignee, Task, ProjectStatus, Currency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 
@@ -121,25 +122,34 @@ const TaskerProjects = () => {
   const handleToggleTask = async (taskId: string, currentStatus: string) => {
     if (!selectedAssignment?.project) return;
     
-    const updatedTasks = selectedAssignment.project.tasks?.map(task => 
-      task.id === taskId 
-        ? { ...task, status: currentStatus === 'done' ? 'todo' as const : 'done' as const }
-        : task
-    );
-    
-    // Update in database
+    // Update in database using taskService
     try {
+      await taskService.toggleStatus(taskId);
+      
+      // Update local state
+      const updatedTasks = selectedAssignment.project.tasks?.map(task => 
+        task.id === taskId 
+          ? { ...task, status: currentStatus === 'done' ? 'todo' as const : 'done' as const }
+          : task
+      );
+      
+      // Calculate new progress based on completed tasks
+      const totalTasks = updatedTasks?.length || 0;
+      const completedTasks = updatedTasks?.filter(task => task.status === 'done').length || 0;
+      const newProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      
+      // Update project progress in database
       await updateProject(selectedAssignment.project.id, {
-        tasks: updatedTasks,
+        progress: newProgress,
         updatedAt: new Date().toISOString()
       });
       
-      // Update local state
       setSelectedAssignment({
         ...selectedAssignment,
         project: {
           ...selectedAssignment.project,
-          tasks: updatedTasks || []
+          tasks: updatedTasks || [],
+          progress: newProgress
         }
       });
       
@@ -149,11 +159,17 @@ const TaskerProjects = () => {
               ...a,
               project: {
                 ...a.project!,
-                tasks: updatedTasks || []
+                tasks: updatedTasks || [],
+                progress: newProgress
               }
             }
           : a
       ));
+      
+      toast({
+        title: 'Success',
+        description: `Task ${currentStatus === 'done' ? 'reopened' : 'completed'}. Progress: ${newProgress}%`,
+      });
     } catch (error) {
       console.error('Error updating task:', error);
       toast({
@@ -173,33 +189,55 @@ const TaskerProjects = () => {
     setIsEditDialogOpen(true);
   };
 
-  const handleAddTask = () => {
+  const handleAddTask = async () => {
     if (!newTaskTitle.trim() || !editingProject) return;
     
-    const newTask: Task = {
-      id: `task_${Date.now()}`,
-      projectId: editingProject.id,
-      title: newTaskTitle.trim(),
-      status: 'todo',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    
-    setEditingProject({
-      ...editingProject,
-      tasks: [...(editingProject.tasks || []), newTask]
-    });
-    
-    setNewTaskTitle('');
+    try {
+      // Create task in database
+      const newTask = await taskService.create({
+        projectId: editingProject.id,
+        title: newTaskTitle.trim(),
+        status: 'todo',
+        priority: 'medium'
+      });
+      
+      // Update local state
+      setEditingProject({
+        ...editingProject,
+        tasks: [...(editingProject.tasks || []), newTask]
+      });
+      
+      setNewTaskTitle('');
+    } catch (error) {
+      console.error('Error adding task:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to add task',
+        variant: 'destructive',
+      });
+    }
   };
 
-  const handleRemoveTask = (taskId: string) => {
+  const handleRemoveTask = async (taskId: string) => {
     if (!editingProject) return;
     
-    setEditingProject({
-      ...editingProject,
-      tasks: editingProject.tasks?.filter((t: Task) => t.id !== taskId) || []
-    });
+    try {
+      // Delete task from database
+      await taskService.delete(taskId);
+      
+      // Update local state
+      setEditingProject({
+        ...editingProject,
+        tasks: editingProject.tasks?.filter((t: Task) => t.id !== taskId) || []
+      });
+    } catch (error) {
+      console.error('Error removing task:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to remove task',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleSaveProject = async () => {
@@ -207,13 +245,18 @@ const TaskerProjects = () => {
     
     setSaving(true);
     try {
-      // Prepare project updates (excluding assigneeFee which belongs to assignment)
+      // Calculate progress based on task completion
+      const totalTasks = editingProject.tasks?.length || 0;
+      const completedTasks = editingProject.tasks?.filter((t: Task) => t.status === 'done').length || 0;
+      const newProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      
+      // Prepare project updates (excluding assigneeFee which belongs to assignment and tasks which are separate)
       const projectUpdates = {
         description: editingProject.description,
         status: editingProject.status,
         startDate: editingProject.startDate,
         endDate: editingProject.endDate,
-        tasks: editingProject.tasks,
+        progress: newProgress,
         updatedAt: new Date().toISOString()
       };
       
@@ -594,18 +637,16 @@ const TaskerProjects = () => {
                     {selectedAssignment.project.tasks.map((task) => (
                       <div 
                         key={task.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+                        onClick={() => handleToggleTask(task.id, task.status)}
+                        className="flex items-center gap-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer active:scale-[0.98] select-none"
                       >
-                        <button
-                          onClick={() => handleToggleTask(task.id, task.status)}
-                          className="flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary rounded"
-                        >
+                        <div className="flex-shrink-0 p-1">
                           {task.status === 'done' ? (
-                            <CheckSquare className="h-5 w-5 text-green-600" />
+                            <CheckSquare className="h-6 w-6 text-green-600" />
                           ) : (
-                            <Square className="h-5 w-5 text-muted-foreground" />
+                            <Square className="h-6 w-6 text-muted-foreground" />
                           )}
-                        </button>
+                        </div>
                         
                         <div className="flex-1">
                           <p className={`font-medium ${task.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>

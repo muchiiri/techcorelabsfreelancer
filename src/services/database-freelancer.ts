@@ -137,7 +137,6 @@ export const projectAssigneeService = {
       return transformedData;
     } catch (error) {
       console.error('Error in getByProjectId:', error);
-      throw error;
     }
   },
 
@@ -160,13 +159,47 @@ export const projectAssigneeService = {
             status,
             budget,
             currency,
-            progress
+            progress,
+            start_date,
+            end_date,
+            created_at,
+            updated_at
           )
         `)
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
       
       if (error) throw error
+      
+      // Get all project IDs to fetch tasks
+      const projectIds = data?.map(item => item.project_id).filter(Boolean) || [];
+      
+      // Fetch tasks for all projects
+      let tasksMap: Record<string, any[]> = {};
+      if (projectIds.length > 0) {
+        const { data: tasksData } = await supabase
+          .from('tasks')
+          .select('*')
+          .in('project_id', projectIds);
+        
+        // Group tasks by project_id
+        tasksData?.forEach(task => {
+          if (!tasksMap[task.project_id]) {
+            tasksMap[task.project_id] = [];
+          }
+          tasksMap[task.project_id].push({
+            id: task.id,
+            projectId: task.project_id,
+            title: task.title,
+            description: task.description,
+            status: task.status === 'completed' ? 'done' : 'todo',
+            priority: task.priority,
+            dueDate: task.due_date,
+            createdAt: task.created_at,
+            updatedAt: task.updated_at
+          });
+        });
+      }
       
       // Transform the data to match our frontend types
       const transformedData = data?.map(item => {
@@ -189,8 +222,18 @@ export const projectAssigneeService = {
             budget: item.projects.budget || 0,
             currency: item.projects.currency || 'USD',
             progress: item.projects.progress || 0,
-            projectType: 'website', // Default value until migration is applied
-            numberOfPages: 0 // Default value until migration is applied
+            startDate: item.projects.start_date,
+            endDate: item.projects.end_date,
+            tasks: tasksMap[item.projects.id] || [],
+            projectType: 'website', // Default value
+            numberOfPages: 0, // Default value
+            assignees: [], // Default value
+            totalAssigneeFees: 0, // Default value
+            profit: 0, // Default value
+            clientPaymentStatus: 'pending', // Default value
+            assigneePaymentStatus: 'pending', // Default value
+            createdAt: item.projects.created_at,
+            updatedAt: item.projects.updated_at
           } : undefined
         };
       }) || [];

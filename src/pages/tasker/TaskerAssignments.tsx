@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCRM } from '@/contexts/CRMContext';
+import { toast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -48,11 +49,12 @@ import {
   CircleDot
 } from 'lucide-react';
 import { projectAssigneeService } from '@/services/database-freelancer';
+import { taskService } from '@/services/database';
 import type { ProjectAssignee } from '@/types';
 
 const TaskerAssignments: React.FC = () => {
   const { user } = useAuth();
-  const { clients } = useCRM();
+  const { clients, updateProject } = useCRM();
   const [assignments, setAssignments] = useState<ProjectAssignee[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -111,40 +113,72 @@ const TaskerAssignments: React.FC = () => {
   };
 
   const handleToggleTask = async (taskId: string, currentStatus: string) => {
-    // This would call an API to update task status
-    // For now, we'll update locally
     if (!selectedAssignment?.project) return;
     
-    const updatedTasks = selectedAssignment.project.tasks?.map(task => 
-      task.id === taskId 
-        ? { ...task, status: currentStatus === 'done' ? 'todo' as const : 'done' as const }
-        : task
-    );
-    
-    setSelectedAssignment({
-      ...selectedAssignment,
-      project: {
-        ...selectedAssignment.project,
-        tasks: updatedTasks || []
-      }
-    });
-    
-    // Update in assignments list
-    setAssignments(prev => prev.map(a => 
-      a.id === selectedAssignment.id 
-        ? {
-            ...a,
-            project: {
-              ...a.project!,
-              tasks: updatedTasks || []
+    // Update in database using taskService
+    try {
+      await taskService.toggleStatus(taskId);
+      
+      // Update local state
+      const updatedTasks = selectedAssignment.project.tasks?.map(task => 
+        task.id === taskId 
+          ? { ...task, status: currentStatus === 'done' ? 'todo' as const : 'done' as const }
+          : task
+      );
+      
+      // Calculate new progress based on completed tasks
+      const totalTasks = updatedTasks?.length || 0;
+      const completedTasks = updatedTasks?.filter(task => task.status === 'done').length || 0;
+      const newProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      
+      // Update project progress in database
+      await updateProject(selectedAssignment.project.id, {
+        progress: newProgress,
+        updatedAt: new Date().toISOString()
+      });
+      
+      setSelectedAssignment({
+        ...selectedAssignment,
+        project: {
+          ...selectedAssignment.project,
+          tasks: updatedTasks || [],
+          progress: newProgress
+        }
+      });
+      
+      // Update in assignments list
+      setAssignments(prev => prev.map(a => 
+        a.id === selectedAssignment.id 
+          ? {
+              ...a,
+              project: {
+                ...a.project!,
+                tasks: updatedTasks || [],
+                progress: newProgress
+              }
             }
-          }
-        : a
-    ));
+          : a
+      ));
+      
+      toast({
+        title: 'Success',
+        description: `Task ${currentStatus === 'done' ? 'reopened' : 'completed'}. Progress: ${newProgress}%`,
+      });
+    } catch (error) {
+      console.error('Error updating task:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update task status',
+        variant: 'destructive',
+      });
+    }
   };
 
-  // Filter assignments
+  // Filter assignments (exclude completed projects)
   const filteredAssignments = assignments.filter(assignment => {
+    // Exclude completed projects from My Assignments view
+    const isNotCompleted = assignment.project?.status !== 'completed';
+    
     const matchesSearch = assignment.project?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          getClientName(assignment.project?.clientId || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || assignment.project?.status === statusFilter;
@@ -152,14 +186,14 @@ const TaskerAssignments: React.FC = () => {
                           (paymentFilter === 'paid' && assignment.isPaid) ||
                           (paymentFilter === 'unpaid' && !assignment.isPaid);
     
-    return matchesSearch && matchesStatus && matchesPayment;
+    return isNotCompleted && matchesSearch && matchesStatus && matchesPayment;
   });
 
   const stats = {
-    totalAssignments: assignments.length,
+    totalAssignments: assignments.filter(a => a.project?.status !== 'completed').length, // Only count non-completed
     active: assignments.filter(a => a.project?.status === 'in-progress').length,
     completed: assignments.filter(a => a.project?.status === 'completed').length,
-    totalEarnings: assignments.reduce((sum, a) => sum + (a.assigneeFee || 0), 0)
+    totalEarnings: assignments.filter(a => a.project?.status !== 'completed').reduce((sum, a) => sum + (a.assigneeFee || 0), 0) // Only earnings from active assignments
   };
 
   return (
@@ -623,18 +657,16 @@ const TaskerAssignments: React.FC = () => {
                     {selectedAssignment.project.tasks.map((task) => (
                       <div 
                         key={task.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+                        onClick={() => handleToggleTask(task.id, task.status)}
+                        className="flex items-center gap-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer active:scale-[0.98] select-none"
                       >
-                        <button
-                          onClick={() => handleToggleTask(task.id, task.status)}
-                          className="flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary rounded"
-                        >
+                        <div className="flex-shrink-0 p-1">
                           {task.status === 'done' ? (
-                            <CheckSquare className="h-5 w-5 text-green-600" />
+                            <CheckSquare className="h-6 w-6 text-green-600" />
                           ) : (
-                            <Square className="h-5 w-5 text-muted-foreground" />
+                            <Square className="h-6 w-6 text-muted-foreground" />
                           )}
-                        </button>
+                        </div>
                         
                         <div className="flex-1">
                           <p className={`font-medium ${task.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>
