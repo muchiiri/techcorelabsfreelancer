@@ -652,22 +652,25 @@ const Assignments = () => {
                     </p>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Total Cost</Label>
+                    <Label className="text-sm text-muted-foreground">Total Assignee Fees</Label>
                     <p className="text-sm font-medium">
-                      {formatCurrency(selectedProject.totalCost || 0, selectedProject.currency || 'USD')}
+                      {formatCurrency(selectedProject.totalAssigneeFees || 0, selectedProject.currency || 'USD')}
                     </p>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Total Paid</Label>
-                    <p className="text-sm font-medium">
-                      {formatCurrency(selectedProject.totalPaid || 0, selectedProject.currency || 'USD')}
+                    <Label className="text-sm text-muted-foreground">Profit</Label>
+                    <p className="text-sm font-medium text-green-600">
+                      {formatCurrency(selectedProject.profit || 0, selectedProject.currency || 'USD')}
                     </p>
                   </div>
                   <div>
-                    <Label className="text-sm text-muted-foreground">Balance</Label>
-                    <p className="text-sm font-medium">
-                      {formatCurrency((selectedProject.totalCost || 0) - (selectedProject.totalPaid || 0), selectedProject.currency || 'USD')}
-                    </p>
+                    <Label className="text-sm text-muted-foreground">Payment Status</Label>
+                    <div className="mt-1">
+                      <Badge variant={selectedProject.assigneePaymentStatus === 'paid' ? 'default' : 'secondary'}>
+                        {selectedProject.assigneePaymentStatus === 'paid' ? 'Paid' : 
+                         selectedProject.assigneePaymentStatus === 'partial' ? 'Partial' : 'Unpaid'}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
               </div>

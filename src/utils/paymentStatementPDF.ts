@@ -257,6 +257,7 @@ export const exportClientStatementToPDF = (
 
   // Projects table
   const projectRows = projects.map(project => [
+    project.projectCode || '#-----',
     project.name,
     project.status.replace('-', ' '),
     new Date(project.startDate).toLocaleDateString(),
@@ -267,7 +268,7 @@ export const exportClientStatementToPDF = (
 
   autoTable(doc, {
     startY: currentY,
-    head: [['Project', 'Status', 'Start Date', 'End Date', 'Budget', 'Payment']],
+    head: [['Code', 'Project', 'Status', 'Start Date', 'End Date', 'Budget', 'Payment']],
     body: projectRows,
     theme: 'striped',
     headStyles: {
@@ -368,6 +369,7 @@ export const exportAssigneeStatementToPDF = (
     const project = projects.find(p => p.id === assignment.projectId);
 
     return [
+      project?.projectCode || '#-----',
       project?.name || 'Unknown Project',
       formatCurrency(assignment.assigneeFee, project?.currency || 'USD'),
       assignment.isPaid ? 'Paid' : 'Unpaid',
@@ -377,7 +379,7 @@ export const exportAssigneeStatementToPDF = (
 
   autoTable(doc, {
     startY: currentY,
-    head: [['Project', 'Fee', 'Status', 'Payment Date']],
+    head: [['Code', 'Project', 'Fee', 'Status', 'Payment Date']],
     body: assignmentRows,
     theme: 'striped',
     headStyles: {

@@ -137,6 +137,7 @@ export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
   // Prepare data for CSV export
   const prepareCSVData = () => {
     return clientProjects.map(project => ({
+      ProjectCode: project.projectCode || '',
       Project: project.name,
       Status: project.status,
       StartDate: new Date(project.startDate).toLocaleDateString(),
@@ -219,7 +220,14 @@ export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
             <TableBody>
               {clientProjects.map((project) => (
                 <TableRow key={project.id}>
-                  <TableCell className="font-medium">{project.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-mono font-bold text-primary">
+                        {project.projectCode || '#-----'}
+                      </span>
+                      <span>{project.name}</span>
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge variant={project.status === 'completed' ? 'default' : 'outline'}>
                       {project.status.replace('-', ' ')}
@@ -264,7 +272,14 @@ export const ClientPaymentStatement: React.FC<ClientStatementProps> = ({
                 
                 return assignees.map((assignee) => (
                   <TableRow key={`${project.id}-${assignee.id}`}>
-                    <TableCell>{project.name}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {project.projectCode || '#-----'}
+                        </span>
+                        <span>{project.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>
                       {assignee.user?.name || 'Unknown'}
                     </TableCell>
@@ -460,7 +475,14 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
                 
                 return (
                   <TableRow key={assignment.id}>
-                    <TableCell className="font-medium">{project?.name || 'Unknown Project'}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {project?.projectCode || '#-----'}
+                        </span>
+                        <span>{project?.name || 'Unknown Project'}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>{client?.name || 'Unknown Client'}</TableCell>
                     <TableCell>{formatCurrency(assignment.assigneeFee, project?.currency || 'USD')}</TableCell>
                     <TableCell>
@@ -501,7 +523,14 @@ export const AssigneePaymentStatement: React.FC<AssigneeStatementProps> = ({
                 
                 return (
                   <TableRow key={`details-${assignment.id}`}>
-                    <TableCell className="font-medium">{project.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-mono font-bold text-primary">
+                          {project.projectCode || '#-----'}
+                        </span>
+                        <span>{project.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <Badge variant={project.status === 'completed' ? 'default' : 'outline'}>
                         {project.status.replace('-', ' ')}

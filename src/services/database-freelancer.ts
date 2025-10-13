@@ -35,6 +35,7 @@ export const projectAssigneeService = {
           ),
           projects (
             id,
+            project_code,
             name,
             description,
             client_id,
@@ -71,6 +72,7 @@ export const projectAssigneeService = {
           } : undefined,
           project: item.projects ? {
             id: item.projects.id,
+            projectCode: item.projects.project_code || '#A0000',
             name: item.projects.name || 'Unknown Project',
             description: item.projects.description || '',
             clientId: item.projects.client_id,
