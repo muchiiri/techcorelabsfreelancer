@@ -191,18 +191,14 @@ export const exportClientStatementToPDF = (
   let currentY = addCompanyHeader(doc, 'Statement', statementNumber, statementDate, companySettings, logoUrl);
 
   // Add client info
-  const clientAddress = [
-    client.address,
-    `${client.city}, ${client.state} ${client.zipCode}`,
-    client.country
-  ].filter(Boolean).join(', ');
+  const clientAddress = client.address || '';
 
   currentY = addRecipientInfo(
     doc,
     'CLIENT INFORMATION',
     client.name,
     client.email,
-    client.phone,
+    client.phone || '',
     clientAddress,
     currentY
   );
