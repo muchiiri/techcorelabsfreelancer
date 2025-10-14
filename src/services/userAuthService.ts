@@ -69,7 +69,9 @@ export const createUserWithAuth = async (
 
     // Now create the auth user using the forgot password flow
     // This will send them an email to set their password
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+    console.log('📧 Attempting to send password setup email to:', userData.email);
+    
+    const { data: resetData, error: resetError } = await supabase.auth.resetPasswordForEmail(
       userData.email,
       {
         redirectTo: `${window.location.origin}/admin/reset-password`,
@@ -77,9 +79,12 @@ export const createUserWithAuth = async (
     );
 
     if (resetError) {
-      console.warn('Password reset email error:', resetError);
+      console.error('❌ Password reset email error:', resetError);
       // Don't fail the user creation, just log the warning
       // User can still use forgot password manually
+    } else {
+      console.log('✅ Password reset email request sent (check Supabase logs for actual delivery)');
+      console.log('⚠️ Note: API success does not guarantee email was delivered');
     }
 
     return {

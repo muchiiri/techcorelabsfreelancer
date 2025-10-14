@@ -31,25 +31,38 @@ const ForgotPassword = () => {
     e.preventDefault();
     setIsLoading(true);
 
+    console.log('🔍 Attempting to send password reset email to:', email);
+    console.log('🔍 Redirect URL:', `${window.location.origin}/admin/reset-password`);
+
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const startTime = Date.now();
+      const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/admin/reset-password`,
       });
+      const duration = Date.now() - startTime;
+
+      console.log('📊 API Response:', { data, error, duration: `${duration}ms` });
 
       if (error) {
+        console.error('❌ Supabase returned error:', error);
         toast({
           title: "Error",
           description: error.message,
           variant: "destructive",
         });
       } else {
+        console.log('✅ Supabase API call succeeded');
+        console.log('⚠️ Note: Success does not guarantee email was sent!');
+        console.log('📧 Check Supabase Auth Logs for actual SMTP activity');
+        
         setIsSuccess(true);
         toast({
-          title: "Email Sent",
-          description: "Check your email for the password reset link",
+          title: "Request Sent",
+          description: "If the email exists, a reset link will be sent. Check spam folder too.",
         });
       }
     } catch (error) {
+      console.error('💥 Exception occurred:', error);
       toast({
         title: "Error",
         description: "An error occurred. Please try again.",
